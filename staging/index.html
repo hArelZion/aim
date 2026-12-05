@@ -2176,6 +2176,7 @@ function applyControl(row) {
   if (row.id === "watcher-gemini") watchers.gemini = row.data || {};
   if (row.id === "watcher-team") watchers.team = row.data || {};
   if (row.id === "cam-ans" && typeof camAns === "function") camAns(row.data || {});
+  if (row.id === "cam-tunnel" && typeof camTunSet === "function") camTunSet(row.data || {});
   if (row.id === "screen") {
     const was = scr.state; scr = row.data || {};
     if (scr.state === "on") scrWasOn = true;
@@ -2806,26 +2807,30 @@ async function camConv() {   // the Claude chat a camera question escalates into
 }
 // Direct path: the computer publishes a tunnel address in the tiny row cam-tunnel; pictures and questions go straight
 // to it, never through Supabase (free egress is 5GB a month). Any failure falls back to the old Supabase rows.
-let camTun = null, camTunAt = 0;
+let camTun = null, camTunAt = 0, camTunBad = 0;
+function camTunSet(d) {   // from the realtime row (the computer restarted the tunnel) or a read
+  camTun = d && d.url && d.token ? d : null; camTunAt = Date.now(); camTunBad = 0;
+}
 async function camTunnel() {
-  if (camTun && Date.now() - camTunAt < 600000) return camTun;
-  camTunAt = Date.now(); camTun = null;
+  if (camTunBad && Date.now() - camTunBad < 60000) return null;   // failed a moment ago: Supabase until it is fixed
+  if (camTunAt && Date.now() - camTunAt < 600000) return camTun;
   try {
     const { data } = await sb.from("control").select("data").eq("id", "cam-tunnel").maybeSingle();
-    const d = data && data.data;
-    if (d && d.url && d.token) camTun = d;
-  } catch (e) {}
+    camTunSet(data && data.data);
+  } catch (e) { camTunAt = Date.now(); }
   return camTun;
 }
-async function camDirect(body) {
+async function camDirect(body, wait, soft) {
   const t = await camTunnel(); if (!t) return false;
   try {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), wait || 6000);
     const r = await fetch(t.url, { method: "POST", headers: { "Content-Type": "application/json", "X-Cam-Token": t.token }, body: JSON.stringify(body), signal: ctl.signal });
     clearTimeout(to);
     if (r.ok) return true;
   } catch (e) {}
-  camTun = null; camTunAt = Date.now() - 540000;   // look the address up again soon (the tunnel may have restarted)
+  if (soft) return false;
+  camTunBad = Date.now(); camTunAt = 0;   // look the address up again after a minute
+  camDiag("tunnel-fail", t.url);
   return false;
 }
 let camLastAskN = "", camLastAskT = 0;
@@ -2844,8 +2849,10 @@ async function camAsk(text, route) {
   const it = { id, at: Date.now(), q: text || "(what is this?)", wait: route === "claude" ? "Sending to Claude…" : "Looking…" };
   camItems.push(it); renderCamLog();
   if (small && !settings.cam_no_tunnel) {   // fast route: the small frame goes straight to the computer, nothing to Supabase
-    const img0 = small.toDataURL("image/jpeg", 0.7).split(",")[1];
+    const img0 = small.toDataURL("image/jpeg", 0.8).split(",")[1];
     if (await camDirect({ state: "ask", id, text, img: img0, route, conv: await camConv(), at: nowIso() })) {
+      // then the full frame, in the background: the computer keeps it for Claude if the fast model hands over
+      camDirect({ state: "frame", id, img: big.toDataURL("image/jpeg", 0.85).split(",")[1] }, 20000, true);
       setTimeout(() => { if (!it.text && !it.claude && camItems.includes(it)) { it.text = "No answer from the computer. Is the line on?"; renderCamLog(); camDone(); } }, 25000);
       return;
     }
