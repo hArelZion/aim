@@ -2763,7 +2763,7 @@ async function openCam(mode) {
   try { if (window.speechSynthesis) window.speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); } catch (e) {}
   camReady = false; camStatus("Connecting to the computer…");
   clearTimeout(camReadyTimer); camReadyTimer = setTimeout(() => { if (!camReady && camOpen) camStatus("The computer isn't answering. Is the line on?"); }, 7000);
-  putCtl("cam-req", { state: "open", mode, at: nowIso() });
+  camDirect({ state: "open", mode, at: nowIso() }).then((ok) => { if (!ok) putCtl("cam-req", { state: "open", mode, at: nowIso() }); });
   if (mode === "cam") await camStartVideo();
   clearInterval(camWatch); camWatch = setInterval(camKeepLive, 1000);
   clearInterval(vOrbT); if (mode === "voice") { paintOrb(); vOrbT = setInterval(paintOrb, 150); }
@@ -2804,6 +2804,30 @@ async function camConv() {   // the Claude chat a camera question escalates into
   curByModel.claude = id; await saveCurrent(); loadConvs();
   return id;
 }
+// Direct path: the computer publishes a tunnel address in the tiny row cam-tunnel; pictures and questions go straight
+// to it, never through Supabase (free egress is 5GB a month). Any failure falls back to the old Supabase rows.
+let camTun = null, camTunAt = 0;
+async function camTunnel() {
+  if (camTun && Date.now() - camTunAt < 600000) return camTun;
+  camTunAt = Date.now(); camTun = null;
+  try {
+    const { data } = await sb.from("control").select("data").eq("id", "cam-tunnel").maybeSingle();
+    const d = data && data.data;
+    if (d && d.url && d.token) camTun = d;
+  } catch (e) {}
+  return camTun;
+}
+async function camDirect(body) {
+  const t = await camTunnel(); if (!t) return false;
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(t.url, { method: "POST", headers: { "Content-Type": "application/json", "X-Cam-Token": t.token }, body: JSON.stringify(body), signal: ctl.signal });
+    clearTimeout(to);
+    if (r.ok) return true;
+  } catch (e) {}
+  camTun = null; camTunAt = Date.now() - 540000;   // look the address up again soon (the tunnel may have restarted)
+  return false;
+}
 let camLastAskN = "", camLastAskT = 0;
 async function camAsk(text, route) {
   text = (text || "").trim();
@@ -2819,6 +2843,13 @@ async function camAsk(text, route) {
   const ts = Date.now(), id = "m" + ts.toString(36) + Math.random().toString(36).slice(2, 6), path = "me/" + id + "/0.jpg";
   const it = { id, at: Date.now(), q: text || "(what is this?)", wait: route === "claude" ? "Sending to Claude…" : "Looking…" };
   camItems.push(it); renderCamLog();
+  if (small && !settings.cam_no_tunnel) {   // fast route: the small frame goes straight to the computer, nothing to Supabase
+    const img0 = small.toDataURL("image/jpeg", 0.7).split(",")[1];
+    if (await camDirect({ state: "ask", id, text, img: img0, route, conv: await camConv(), at: nowIso() })) {
+      setTimeout(() => { if (!it.text && !it.claude && camItems.includes(it)) { it.text = "No answer from the computer. Is the line on?"; renderCamLog(); camDone(); } }, 25000);
+      return;
+    }
+  }
   // the full frame goes to storage (for Claude); the fast model gets a small copy inline, so it can start at once
   const blob = await new Promise((res) => big.toBlob(res, "image/jpeg", 0.85));
   const up = sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg" }).then((r) => r, (e) => ({ error: e }));
@@ -2833,7 +2864,8 @@ async function voiceAsk(text, route) {   // voice mode: the words only, no pictu
   const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const it = { id, at: Date.now(), q: text, wait: route === "claude" ? "Sending to Claude…" : "Thinking…" };
   camItems.push(it); renderCamLog();
-  await putCtl("cam-req", { state: "ask", mode: "voice", id, text, route, conv: await camConv(), at: nowIso() });
+  const vb = { state: "ask", mode: "voice", id, text, route, conv: await camConv(), at: nowIso() };
+  if (!(await camDirect(vb))) await putCtl("cam-req", vb);
   setTimeout(() => { if (!it.text && !it.claude && camItems.includes(it)) { it.text = "No answer from the computer. Is the line on?"; renderCamLog(); camDone(); } }, 25000);
 }
 function camAns(d) {
