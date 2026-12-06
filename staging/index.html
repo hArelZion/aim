@@ -3475,7 +3475,7 @@ function paintModelChip() {
   const wantM = mpend && mpend.model ? mpend.model : mstate.model, wantE = mpend && mpend.level != null && effs[mpend.level] ? effs[mpend.level] : mstate.effort;
   c.classList.toggle("busy", !!mpend);
   c.replaceChildren(document.createTextNode(wantM + " "));
-  if (wantE) c.append(el("span", wantE === "Ultracode" ? "ultra" : null, wantE));   // Ultracode in purple (user, 2026-12-06)
+  if (wantE) c.append(el("span", wantE === "Ultracode" || mstate.ultracode ? "ultra" : null, wantE));   // Ultracode on: the level is purple   // Ultracode in purple (user, 2026-12-06)
   if (mpend) c.prepend(el("span", "mspin"));
   if (!$("mpick").hidden) renderModelPick();
 }
@@ -3509,7 +3509,7 @@ function renderModelPick() {
     const at = mpend && mpend.level != null ? mpend.level : mstate.level;
     const seg = el("div", "mseg");
     for (let k = 0; k < n; k++) {
-      const b = el("button", names && names[k] === "Ultracode" ? "ultra" : null, names ? names[k] : String(k + 1)); b.type = "button"; b.setAttribute("aria-pressed", String(k === at));
+      const b = el("button", names && (names[k] === "Ultracode" || (mstate.ultracode && k === at)) ? "ultra" : null, names ? names[k] : String(k + 1)); b.type = "button"; b.setAttribute("aria-pressed", String(k === at));
       if (mpend && mpend.level === k) { b.classList.add("busy"); b.prepend(el("span", "mspin")); }
       b.onclick = () => { if (k !== mstate.level && !mpend) askModel({ level: k }); };
       seg.append(b);
