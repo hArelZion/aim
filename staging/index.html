@@ -2239,9 +2239,12 @@ $("scroller").addEventListener("scroll", async () => {
   }
   loadingOlder = false;
 }, { passive: true });
+// The control rows this page uses (everything applyControl reads). Loading or listening to the whole table also pulled
+// Atlas builds (a site's full code each, ~800 KB in all) on every open: Supabase egress (2026-12-06).
+const CTL_IDS = ["cam-ans", "cam-tunnel", "commands", "edits", "gpt-models", "gpt-pick", "model", "models", "pc", "pins", "plan", "presence", "quick", "screen", "settings", "status", "status-gemini", "status-gpt", "step", "tasks", "team", "watcher", "watcher-gemini", "watcher-gpt", "watcher-team"].concat(CUR_ROW);
 async function loadAll() {
   booting = true;
-  const c = await sb.from("control").select("*");
+  const c = await sb.from("control").select("*").in("id", CTL_IDS);
   if (!c.error) (c.data || []).forEach(applyControl);
   booting = false;
   ready = true;
@@ -3161,7 +3164,7 @@ function subscribe() {
       renderThread(); renderTail();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, () => loadConvs())
-    .on("postgres_changes", { event: "*", schema: "public", table: "control" }, (p) => {
+    .on("postgres_changes", { event: "*", schema: "public", table: "control", filter: "id=in.(" + CTL_IDS.join(",") + ")" }, (p) => {
       if (p.new) applyControl(p.new);
       renderHeader(); renderTail();
     })
