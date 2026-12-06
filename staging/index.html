@@ -787,6 +787,9 @@ html[lang="en"] body.dr-open header, html[lang="en"] body.dr-open #glyphs, html[
 #navBody .nfile { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; text-align: start; width: 100%; }
 #navBody .nfile svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
 #navBody .nfile span, #navBody .nfile bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+/* Ultracode: the level shows in purple, on the chip and in the picker */
+.ultra { color: #b98cff !important; font-weight: 700; text-shadow: 0 0 10px rgba(185, 140, 255, .55); }
+.mseg button.ultra[aria-pressed="true"] { background: linear-gradient(135deg, #7c4dff, #b98cff) !important; color: #fff !important; text-shadow: none; }
 </style>
 </head>
 <body>
@@ -3472,7 +3475,7 @@ function paintModelChip() {
   const wantM = mpend && mpend.model ? mpend.model : mstate.model, wantE = mpend && mpend.level != null && effs[mpend.level] ? effs[mpend.level] : mstate.effort;
   c.classList.toggle("busy", !!mpend);
   c.replaceChildren(document.createTextNode(wantM + " "));
-  if (wantE) c.append(el("span", null, wantE));
+  if (wantE) c.append(el("span", wantE === "Ultracode" ? "ultra" : null, wantE));   // Ultracode in purple (user, 2026-12-06)
   if (mpend) c.prepend(el("span", "mspin"));
   if (!$("mpick").hidden) renderModelPick();
 }
@@ -3506,7 +3509,7 @@ function renderModelPick() {
     const at = mpend && mpend.level != null ? mpend.level : mstate.level;
     const seg = el("div", "mseg");
     for (let k = 0; k < n; k++) {
-      const b = el("button", null, names ? names[k] : String(k + 1)); b.type = "button"; b.setAttribute("aria-pressed", String(k === at));
+      const b = el("button", names && names[k] === "Ultracode" ? "ultra" : null, names ? names[k] : String(k + 1)); b.type = "button"; b.setAttribute("aria-pressed", String(k === at));
       if (mpend && mpend.level === k) { b.classList.add("busy"); b.prepend(el("span", "mspin")); }
       b.onclick = () => { if (k !== mstate.level && !mpend) askModel({ level: k }); };
       seg.append(b);
