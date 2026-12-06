@@ -4,9 +4,9 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const APP_VERSION = "20261031.2139";
-  const SUPABASE_URL = "https://lumnwuxxcaksybrrksng.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_hoH-oI3ZtaFdfSCVvNyNqA_bPHmIj42";   // public by design; data is locked to one account
+  const APP_VERSION = "20261206.1537";
+  const SUPABASE_URL = "https://wvadithsiwigftezhuzi.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_F2AyuOu523RP37Rhg3GeXw_5TNmRVxk";   // public by design; data is locked to one account
   const FN = /atlas-staging/.test(location.pathname) || /localhost|127\.0\.0\.1/.test(location.hostname) ? "atlas-staging" : "atlas";
   const API = SUPABASE_URL + "/functions/v1/" + FN;
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -235,15 +235,27 @@
   }
   let lastEvent = 0;
   function subscribe() {
-    sb.channel("atlas-app").on("postgres_changes", { event: "*", schema: "public", table: "control" }, (p) => {
+    // Only our own rows: an unfiltered table subscription gets every write in `control` (camera frames, AIM rows),
+    // and that Realtime traffic counts against the free egress quota.
+    sb.channel("atlas-app").on("postgres_changes", { event: "*", schema: "public", table: "control", filter: "id=in.(" + ROW_IDS.join(",") + ")" }, (p) => {
       lastEvent = Date.now();
-      if (p.new && (ROW_IDS.includes(p.new.id) || listeners.has(p.new.id))) onRow(p.new);
+      if (p.new && ROW_IDS.includes(p.new.id)) onRow(p.new);
     }).subscribe((st) => { if (st === "SUBSCRIBED") loadRows(); });
   }
+  const rowChannels = new Map();   // extra row id (a build) -> its own filtered channel
   function listen(id, cb) {
     if (!listeners.has(id)) listeners.set(id, new Set());
     listeners.get(id).add(cb);
-    return () => { const s = listeners.get(id); if (s) { s.delete(cb); if (!s.size) listeners.delete(id); } };
+    if (!ROW_IDS.includes(id) && !rowChannels.has(id)) {
+      rowChannels.set(id, sb.channel("atlas-row-" + id).on("postgres_changes", { event: "*", schema: "public", table: "control", filter: "id=eq." + id }, (p) => {
+        lastEvent = Date.now();
+        if (p.new) onRow(p.new);
+      }).subscribe());
+    }
+    return () => {
+      const s = listeners.get(id);
+      if (s) { s.delete(cb); if (!s.size) { listeners.delete(id); const ch = rowChannels.get(id); if (ch) { sb.removeChannel(ch); rowChannels.delete(id); } } }
+    };
   }
   /** Theater feed: realtime events, plus a quiet poll whenever they pause (network switches, sleeping sockets). */
   function feed(id, cb) {
@@ -256,7 +268,7 @@
       if (data && data.data) { rows[key] = data.data; got(data.data); }
     };
     pull();
-    const iv = setInterval(() => { if (Date.now() - lastAt > 2500) pull(); }, 1500);
+    const iv = setInterval(() => { if (Date.now() - lastAt > 5000) pull(); }, 3000);   // only when Realtime is quiet
     return () => { off(); clearInterval(iv); };
   }
 
