@@ -790,6 +790,117 @@ html[lang="en"] body.dr-open header, html[lang="en"] body.dr-open #glyphs, html[
 /* Ultracode: the level shows in purple, on the chip and in the picker */
 .ultra { color: #b98cff !important; font-weight: 700; text-shadow: 0 0 10px rgba(185, 140, 255, .55); }
 .mseg button.ultra[aria-pressed="true"] { color: #8a4dff !important; text-shadow: none; }   /* letters only, the button keeps its normal look */
+
+/* ---------- Liquid Glass (2026-12-08), after Apple's "Adopting Liquid Glass":
+   - glass only on the controls that float above the chat: the top bar's buttons, the composer, the quick chips, the
+     menu, the side drawer, the camera buttons. Messages stay plain content. Full-screen sheets stay solid (Apple: a
+     sheet at full height becomes opaque).
+   - the chat scrolls UNDER the top bar and the composer (scroll edge effect: it softens and fades there).
+   - shapes are concentric (inner radius = outer radius - padding); one tint only: the send button.
+   - Reduce transparency / Increase contrast are honoured. */
+:root {
+  --lg-tint: color-mix(in srgb, var(--surface) 56%, transparent);
+  --lg-tint-thick: color-mix(in srgb, var(--surface) 80%, transparent);
+  --lg-blur: blur(18px) saturate(180%);
+  --lg-blur-thick: blur(28px) saturate(180%);
+  --lg-rim: inset 0 1px 0 rgb(255 255 255 / .7), inset 0 0 0 .5px rgb(255 255 255 / .45), 0 0 0 .5px rgb(0 0 0 / .07);
+  --lg-shadow: 0 6px 22px rgb(0 0 0 / .09), 0 1px 3px rgb(0 0 0 / .05);
+}
+:root[data-theme="dark"] {
+  --lg-tint: color-mix(in srgb, var(--surface) 52%, transparent);
+  --lg-tint-thick: color-mix(in srgb, var(--surface) 78%, transparent);
+  --lg-rim: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 .5px rgb(255 255 255 / .13), 0 0 0 .5px rgb(0 0 0 / .5);
+  --lg-shadow: 0 8px 26px rgb(0 0 0 / .42), 0 1px 3px rgb(0 0 0 / .3);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --lg-tint: color-mix(in srgb, var(--surface) 52%, transparent);
+    --lg-tint-thick: color-mix(in srgb, var(--surface) 78%, transparent);
+    --lg-rim: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 .5px rgb(255 255 255 / .13), 0 0 0 .5px rgb(0 0 0 / .5);
+    --lg-shadow: 0 8px 26px rgb(0 0 0 / .42), 0 1px 3px rgb(0 0 0 / .3);
+  }
+}
+/* the chat runs under the bar and the composer (their heights come from a ResizeObserver: --hdr-h, --ftr-h) */
+header { z-index: 5; background: transparent; }
+footer { z-index: 5; background: transparent; }
+#scroller {
+  margin-top: calc(-1 * var(--hdr-h, 0px)); padding-top: var(--hdr-h, 0px);
+  margin-bottom: calc(-1 * var(--ftr-h, 0px)); padding-bottom: var(--ftr-h, 0px);
+  scroll-padding-top: var(--hdr-h, 0px); scroll-padding-bottom: var(--ftr-h, 0px);
+}
+/* scroll edge effect: what passes under the bar / the composer softens and fades into the page */
+header::before, footer::before {
+  content: ""; position: absolute; inset-inline: 0; z-index: -1; pointer-events: none;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+header::before {
+  top: 0; bottom: -18px; height: auto;
+  background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 78%, transparent) 55%, transparent);
+  -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent);
+}
+footer::before {
+  top: -24px; bottom: 0; height: auto;
+  background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--bg) 66%, transparent) 30px, color-mix(in srgb, var(--bg) 86%, transparent));
+  -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px);
+}
+/* the top bar's buttons: round glass */
+.bar > .icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; color: var(--ink);
+  background: var(--lg-tint); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim), var(--lg-shadow);
+}
+.bar > .icon-btn:hover, .bar > .icon-btn[aria-expanded="true"] { background: var(--lg-tint-thick); }
+/* the composer: a floating piece of glass; its round buttons are concentric with it (18px + 6px padding) */
+.box {
+  border: 0; border-radius: 24px;
+  background: var(--lg-tint); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim), var(--lg-shadow);
+}
+.box .attach { border: 0; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.quick button {
+  border: 0; background: var(--lg-tint); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim);
+}
+.quick button:active { background: var(--lg-tint-thick); }
+/* the menu: thick glass; rows concentric with it (22px - 6px padding) */
+.menu {
+  border: 0; border-radius: 22px;
+  background: var(--lg-tint-thick); -webkit-backdrop-filter: var(--lg-blur-thick); backdrop-filter: var(--lg-blur-thick);
+  box-shadow: var(--lg-rim), 0 18px 50px rgb(0 0 0 / .22);
+}
+.menu .mi { border-radius: 16px; }
+.menu .mi:hover, .menu .mi:focus-visible { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+/* the side drawer floats in glass over the chat */
+#drawer {
+  background: var(--lg-tint-thick); -webkit-backdrop-filter: var(--lg-blur-thick); backdrop-filter: var(--lg-blur-thick);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+#drawer .dnav button:active, #drawer .drec button:active, #drawer .drec button[aria-current="true"] { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+#drawer .dav { border: 0; background: var(--lg-tint); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-rim), var(--lg-shadow); }
+/* camera: clear glass buttons over the live picture (always dark glass: the picture is the content) */
+.camview .ctop button, .camview .ckbd {
+  background: rgb(30 30 30 / .28); -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .32), inset 0 0 0 .5px rgb(255 255 255 / .24), 0 4px 14px rgb(0 0 0 / .25);
+}
+.camview .ctop button[aria-pressed="true"] { background: #3ecf6e; color: #04210f; }
+/* no backdrop support: the same shapes, a firmer tint */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --lg-tint: color-mix(in srgb, var(--surface) 94%, transparent); --lg-tint-thick: var(--surface); }
+}
+/* Reduce transparency: frosted becomes solid */
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme="dark"] { --lg-tint: var(--surface); --lg-tint-thick: var(--surface); }
+  header::before, footer::before, .bar > .icon-btn, .box, .quick button, .menu, #drawer, #drawer .dav, .camview .ctop button, .camview .ckbd {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  header::before { background: var(--bg); -webkit-mask-image: none; mask-image: none; bottom: 0; }
+  footer::before { background: linear-gradient(to bottom, transparent, var(--bg) 24px); -webkit-mask-image: none; mask-image: none; }
+  .camview .ctop button, .camview .ckbd { background: rgb(20 20 20 / .9); }
+}
+/* Increase contrast: a clear outline on every glass control */
+@media (prefers-contrast: more) {
+  :root, :root[data-theme="dark"] { --lg-tint: var(--surface); --lg-tint-thick: var(--surface); --lg-rim: inset 0 0 0 1.5px var(--ink); }
+}
 </style>
 </head>
 <body>
@@ -3823,6 +3934,31 @@ function pingPresence() {
 setInterval(() => { if (!document.hidden) pingPresence(); }, 20000);
 document.addEventListener("visibilitychange", pingPresence);
 window.addEventListener("pagehide", pingPresence);
+
+// Liquid Glass: the chat runs under the top bar and the composer; keep its padding equal to their heights
+(() => {
+  const hdr = document.querySelector("header"), ftr = document.querySelector("footer"), root = document.body;
+  if (!hdr || !ftr || typeof ResizeObserver !== "function") return;
+  let last = "";
+  const fit = () => {
+    const h = Math.round(hdr.offsetHeight), f = Math.round(ftr.offsetHeight), k = h + "|" + f;
+    if (k === last) return;
+    const sc = document.getElementById("scroller");
+    const atEnd = sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140;
+    last = k;
+    root.style.setProperty("--hdr-h", h + "px");
+    root.style.setProperty("--ftr-h", f + "px");
+    if (atEnd) sc.scrollTop = sc.scrollHeight;   // the composer grew: stay at the newest message
+  };
+  const ro = new ResizeObserver(fit);
+  ro.observe(hdr); ro.observe(ftr);
+  // also when the app appears after sign-in, and when the window or the keyboard changes the size
+  const app = document.getElementById("app");
+  if (app) new MutationObserver(() => requestAnimationFrame(fit)).observe(app, { attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("resize", fit);
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+  fit();
+})();
 </script>
 <div style="position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:99999;pointer-events:none;background:#e5484d;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 7px;border-radius:6px;opacity:.85">STAGING</div>
 </body>
