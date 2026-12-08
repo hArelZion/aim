@@ -302,3 +302,52 @@ body.light .seg:not(.placed) button[aria-pressed="true"] { background: rgba(255,
   box-shadow: inset 0 1px 0 rgba(255,255,255,.4); transition: transform .28s cubic-bezier(.3,1.3,.5,1), width .2s; will-change: transform; }
 .seg .lens.lift { transition: width .15s; background: rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 8px 20px rgba(0,0,0,.3); }
 body.light .seg .lens { background: rgba(255,255,255,.95); }
+
+/* ---------- Liquid Glass (2026-12-08), after Apple's "Adopting Liquid Glass":
+   - glass is the floating control layer only: the tab bar, the build pill, the sheet, the toast, the status pills.
+     Content (cards, lists) is tinted but carries no glass highlight. Blur stays on these few floating pieces only
+     (a blur on many controls made taps lag on the iPhone 11).
+   - concentric shapes (tab bar 30px − 5px padding = the 25px lens), capsules for floating pills.
+   - scroll edge: what scrolls under the header fades in; under the tab bar it fades out (#app::after).
+   - Reduce transparency / Increase contrast are honoured. */
+:root {
+  --lg-rim: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 .5px rgba(255,255,255,.16);
+  --lg-shadow: 0 12px 34px rgba(0,0,0,.4), 0 1px 3px rgba(0,0,0,.3);
+  --lg-tint: color-mix(in srgb, var(--night) 58%, transparent);
+  --lg-thick: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+body.light, :root[data-theme="light"] {
+  --lg-rim: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 .5px rgba(255,255,255,.6), 0 0 0 .5px rgba(0,0,0,.08);
+  --lg-shadow: 0 10px 30px rgba(20,30,50,.14), 0 1px 3px rgba(20,30,50,.08);
+  --lg-tint: color-mix(in srgb, #fff 55%, transparent);
+  --lg-thick: color-mix(in srgb, #fff 80%, transparent);
+}
+/* content: no glass edge */
+.card, .list li { box-shadow: none; }
+/* the views fade in under the header (scroll edge effect); the talk view has its own fades */
+.view:not(#view-talk) { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px); mask-image: linear-gradient(to bottom, transparent 0, #000 18px); }
+/* tab bar: the specular rim of real glass */
+.tabs { border: 0; background: var(--lg-tint); box-shadow: var(--lg-rim), var(--lg-shadow); }
+/* status pills in the header: small floating glass capsules (fill only, no blur: they sit on the plain background) */
+.top .pill { background: var(--glass); border: 0; box-shadow: var(--lg-rim); }
+/* build pill: a glass capsule above the tab bar */
+.build-pill { border: 0; border-radius: 999px; background: var(--lg-tint); box-shadow: var(--lg-rim), inset 0 0 0 1px rgba(46,197,255,.35), var(--lg-shadow);
+  backdrop-filter: blur(22px) saturate(1.7); -webkit-backdrop-filter: blur(22px) saturate(1.7); }
+/* sheet: thick glass, the bigger radius of an iOS 26 sheet */
+.sheet-card { border: 0; border-radius: 34px 34px 0 0; background: var(--lg-thick); box-shadow: var(--lg-rim), 0 -20px 60px rgba(0,0,0,.35);
+  backdrop-filter: blur(30px) saturate(1.7); -webkit-backdrop-filter: blur(30px) saturate(1.7); }
+.sheet { background: rgba(0,0,0,.42); }
+/* toast: a glass capsule at the top */
+.toast { border-radius: 999px; padding: 12px 20px; background: var(--lg-thick); color: var(--ink); box-shadow: var(--lg-rim), var(--lg-shadow);
+  backdrop-filter: blur(24px) saturate(1.7); -webkit-backdrop-filter: blur(24px) saturate(1.7); }
+/* camera flip button over the live picture: clear glass */
+.cam-card .icon-btn { background: rgba(30,30,30,.28); border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 0 0 .5px rgba(255,255,255,.24);
+  backdrop-filter: blur(12px) saturate(1.6); -webkit-backdrop-filter: blur(12px) saturate(1.6); }
+@media (prefers-reduced-transparency: reduce) {
+  :root, body.light, :root[data-theme="light"] { --lg-tint: var(--panel); --lg-thick: var(--panel); }
+  .tabs, .build-pill, .sheet-card, .toast, .cam-card .icon-btn, .tabs .lens.lift { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .cam-card .icon-btn { background: rgba(20,20,20,.9); }
+}
+@media (prefers-contrast: more) {
+  :root, body.light, :root[data-theme="light"] { --lg-tint: var(--panel); --lg-thick: var(--panel); --lg-rim: inset 0 0 0 1.5px var(--ink); }
+}
