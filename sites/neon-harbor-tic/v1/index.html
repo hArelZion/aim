@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="apple-mobile-web-app-title" content="Neon Harbor">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta charset="utf-8">
+  <title>Neon Harbor - Cyber Tic-Tac-Toe</title>
+  <meta name="description" content="A neon maritime cyber Tic-Tac-Toe featuring high-tech speedboats and glowing lighthouses.">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="atlas-build" content="fyfk8nguh2smtea7ugkm">
+  <meta name="atlas-kind" content="game">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400;0,600;0,800;1,700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      margin: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background-color: #0a0a0a;
+      color: #fff;
+      font-family: 'Rubik', sans-serif;
+    }
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: env(safe-area-inset-top, 12px);
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+      padding-left: env(safe-area-inset-left, 12px);
+      padding-right: env(safe-area-inset-right, 12px);
+    }
+    canvas#bg-canvas, canvas#fx-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    canvas#bg-canvas { z-index: 1; }
+    canvas#fx-canvas { z-index: 15; }
+
+    /* Top HUD */
+    .hud {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 16px;
+      margin-top: 4px;
+    }
+    .hud-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .hud-btn {
+      background: rgba(30, 30, 47, 0.7);
+      border: 1px solid rgba(0, 255, 234, 0.4);
+      color: #00ffea;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px rgba(0, 255, 234, 0.15);
+      transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease, border-color 0.15s ease;
+      outline: none;
+    }
+    .hud-btn:active {
+      transform: scale(0.9);
+      box-shadow: 0 0 18px rgba(0, 255, 234, 0.4);
+    }
+    .hud-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .score-board {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: rgba(14, 14, 25, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 14px;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5), inset 0 0 12px rgba(0,255,234,0.05);
+    }
+    .player-tag {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      padding: 4px 8px;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+    .player-tag.active-p1 {
+      background: rgba(0, 255, 234, 0.12);
+      box-shadow: 0 0 12px rgba(0, 255, 234, 0.35);
+      border: 1px solid rgba(0, 255, 234, 0.5);
+    }
+    .player-tag.active-p2 {
+      background: rgba(255, 0, 255, 0.12);
+      box-shadow: 0 0 12px rgba(255, 0, 255, 0.35);
+      border: 1px solid rgba(255, 0, 255, 0.5);
+    }
+    .player-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .p1-color { color: #00ffea; text-shadow: 0 0 8px rgba(0,255,234,0.6); }
+    .p2-color { color: #ff00ff; text-shadow: 0 0 8px rgba(255,0,255,0.6); }
+    .score-num {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .score-divider {
+      color: rgba(255,255,255,0.25);
+      font-weight: 300;
+      font-size: 14px;
+    }
+
+    /* Turn Announcement Banner */
+    .turn-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 6px 18px;
+      border-radius: 20px;
+      background: rgba(18, 18, 30, 0.7);
+      border: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 4px;
+    }
+    .turn-indicator-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #00ffea;
+      box-shadow: 0 0 10px #00ffea;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    /* Arena & Grid */
+    .arena {
+      position: relative;
+      z-index: 8;
+      width: min(85vw, 68dvh, 420px);
+      height: min(85vw, 68dvh, 420px);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 12px;
+      padding: 12px;
+      background: rgba(14, 15, 27, 0.65);
+      border-radius: 24px;
+      border: 1px solid rgba(0, 255, 234, 0.2);
+      box-shadow: 0 0 30px rgba(0, 255, 234, 0.1), inset 0 0 25px rgba(30, 30, 47, 0.6);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      margin: auto 0;
+    }
+    .cell {
+      position: relative;
+      background: rgba(30, 30, 47, 0.45);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background-color 0.2s, border-color 0.2s, transform 0.15s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+    .cell:hover {
+      background: rgba(45, 45, 68, 0.55);
+      border-color: rgba(0, 255, 234, 0.3);
+    }
+    .cell:active {
+      transform: scale(0.94);
+    }
+    .cell.winning-cell {
+      background: rgba(255, 234, 0, 0.18) !important;
+      border-color: #ffea00 !important;
+      box-shadow: 0 0 20px rgba(255, 234, 0, 0.6) !important;
+      animation: pulseWin 1s infinite alternate;
+    }
+    @keyframes pulseWin {
+      0% { transform: scale(0.97); }
+      100% { transform: scale(1.04); }
+    }
+    .marker-svg {
+      width: 70%;
+      height: 70%;
+      transform: scale(0);
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+      filter: drop-shadow(0 0 8px currentColor);
+    }
+    .marker-svg.spawned {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    /* Sub footer controls hint */
+    .controls-hint {
+      position: relative;
+      z-index: 10;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.45);
+      text-align: center;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      color: #00ffea;
+      font-weight: 600;
+    }
+
+    /* Overlays: Start Screen & Game-Over */
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 30;
+      background: rgba(10, 10, 10, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .title-banner {
+      font-size: clamp(32px, 8vw, 54px);
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #00ffea 20%, #ff00ff 80%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(0, 255, 234, 0.5));
+      margin-bottom: 8px;
+      animation: neonFlicker 3s infinite alternate;
+    }
+    @keyframes neonFlicker {
+      0%, 100% { filter: drop-shadow(0 0 18px rgba(0, 255, 234, 0.6)); }
+      50% { filter: drop-shadow(0 0 25px rgba(255, 0, 255, 0.7)); }
+    }
+    .subtitle {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 24px;
+      max-width: 380px;
+      line-height: 1.5;
+    }
+    .rules-card {
+      background: rgba(30, 30, 47, 0.65);
+      border: 1px solid rgba(0, 255, 234, 0.3);
+      border-radius: 16px;
+      padding: 16px 20px;
+      max-width: 360px;
+      margin-bottom: 30px;
+      box-shadow: 0 0 20px rgba(0, 255, 234, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .rule-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      font-size: 13px;
+    }
+    .rule-icon {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+    .play-btn {
+      background: linear-gradient(135deg, #00ffea, #ff00ff);
+      color: #0a0a0a;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 16px 48px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(0, 255, 234, 0.5);
+      transition: transform 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28), box-shadow 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      outline: none;
+    }
+    .play-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 35px rgba(255, 0, 255, 0.7);
+    }
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+    .game-result-title {
+      font-size: clamp(28px, 7vw, 44px);
+      font-weight: 800;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .game-result-desc {
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 24px;
+    }
+    .stat-box {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .stat-pill {
+      background: rgba(30, 30, 47, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 18px;
+      border-radius: 12px;
+      text-align: center;
+      min-width: 90px;
+    }
+    .stat-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffea00;
+      text-shadow: 0 0 10px rgba(255, 234, 0, 0.5);
+    }
+    .stat-label {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.6);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+  </style>
+<style id="atlas-game-guard">html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}</style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-controls">
+        <button id="sound-btn" class="hud-btn" aria-label="Toggle Sound">
+          <svg id="sound-icon-on" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <svg id="sound-icon-off" viewBox="0 0 24 24" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        </button>
+        <button id="restart-btn" class="hud-btn" aria-label="Restart Round">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path></svg>
+        </button>
+      </div>
+
+      <!-- Cumulative Score Board -->
+      <div class="score-board">
+        <div id="p1-badge" class="player-tag active-p1">
+          <span class="player-label p1-color">BOAT P1</span>
+          <span id="p1-score" class="score-num">0</span>
+        </div>
+        <div class="score-divider">VS</div>
+        <div id="p2-badge" class="player-tag">
+          <span class="player-label p2-color">LIGHT P2</span>
+          <span id="p2-score" class="score-num">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Turn Banner -->
+    <div class="turn-bar">
+      <div id="turn-dot" class="turn-indicator-dot"></div>
+      <span id="turn-text" class="p1-color">Boat Player's Turn</span>
+    </div>
+
+    <!-- 3x3 Arena -->
+    <main class="arena" id="arena" role="grid" aria-label="Tic-Tac-Toe Grid">
+      <div class="cell" data-index="0" role="gridcell" tabindex="0"></div>
+      <div class="cell" data-index="1" role="gridcell" tabindex="0"></div>
+      <div class="cell" data-index="2" role="gridcell" tabindex="0"></div>
+      <div class="cell" data-index="3" role="gridcell" tabindex="0"></div>
+      <div class="cell" data-index="4" role="gridcell" tabindex="0"></div>
+      <div class="cell" data-index="5" role="gridcell" tabindex="0"></div>
+      <div class="cell" data-index="6" role="gridcell" tabindex="0"></div>
+      <div class="cell" data-index="7" role="gridcell" tabindex="0"></div>
+      <div class="cell" data-index="8" role="gridcell" tabindex="0"></div>
+    </main>
+
+    <!-- Controls Hints -->
+    <footer class="controls-hint">
+      <span><span class="badge">1-9</span> Place</span>
+      <span><span class="badge">R</span> Reset</span>
+      <span><span class="badge">Swipe ↓</span> Clear</span>
+    </footer>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay">
+      <h1 class="title-banner">NEON HARBOR</h1>
+      <p class="subtitle">A futuristic maritime cyber duel on glowing waters.</p>
+      <div class="rules-card">
+        <div class="rule-item">
+          <svg class="rule-icon" viewBox="0 0 100 100" style="color:#00ffea; filter:drop-shadow(0 0 5px #00ffea);">
+            <path d="M15 65 L85 65 L75 80 L25 80 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M48 65 L48 20 L25 55 Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="4"/>
+            <path d="M52 65 L52 30 L72 55 Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="4"/>
+          </svg>
+          <div><strong>Player 1 (Boat):</strong> Command the neon speed vessel to seize control.</div>
+        </div>
+        <div class="rule-item">
+          <svg class="rule-icon" viewBox="0 0 100 100" style="color:#ff00ff; filter:drop-shadow(0 0 5px #ff00ff);">
+            <polygon points="40 85, 60 85, 55 35, 45 35" fill="none" stroke="currentColor" stroke-width="5"/>
+            <rect x="42" y="25" width="16" height="10" fill="currentColor" fill-opacity="0.5" stroke="currentColor" stroke-width="3"/>
+            <path d="M30 25 L10 15 M70 25 L90 15" stroke="#ffea00" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div><strong>Player 2 (Lighthouse):</strong> Beam intense cyber light across the grid.</div>
+        </div>
+        <div class="rule-item">
+          <span style="font-size: 20px;">⚡</span>
+          <div>Align 3 markers horizontally, vertically, or diagonally to triumph.</div>
+        </div>
+      </div>
+      <button id="start-btn" class="play-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        ENGAGE
+      </button>
+    </div>
+
+    <!-- Win / Draw Overlay -->
+    <div id="end-overlay" class="overlay hidden">
+      <h2 id="end-title" class="game-result-title">BOAT VICTORIOUS</h2>
+      <p id="end-subtitle" class="game-result-desc">Player 1 claimed harbor supremacy!</p>
+      <div class="stat-box">
+        <div class="stat-pill">
+          <div id="stat-p1" class="stat-num">0</div>
+          <div class="stat-label">Boat Wins</div>
+        </div>
+        <div class="stat-pill">
+          <div id="stat-draws" class="stat-num">0</div>
+          <div class="stat-label">Draws</div>
+        </div>
+        <div class="stat-pill">
+          <div id="stat-p2" class="stat-num">0</div>
+          <div class="stat-label">Light Wins</div>
+        </div>
+      </div>
+      <button id="play-again-btn" class="play-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        PLAY AGAIN
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================
+       NEON HARBOR: AUDIO SYNTHESIZER (WEB AUDIO API)
+       ========================================================== */
+    class NeonAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = localStorage.getItem('neon_harbor_muted') === 'true';
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        localStorage.setItem('neon_harbor_muted', this.muted);
+        return this.muted;
+      }
+
+      playTone(freq, type = 'sine', duration = 0.15, gainVal = 0.25) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {
+          // Audio fallback protection
+        }
+      }
+
+      playPlaceBoat() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        // Rising maritime cyber chime
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(587.33, now + 0.18);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+
+      playPlaceLight() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        // Bright beam pulse
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(659.25, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+
+      playWin() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const chords = [440, 554.37, 659.25, 880];
+        chords.forEach((f, i) => {
+          setTimeout(() => {
+            this.playTone(f, 'sine', 0.45, 0.25);
+          }, i * 90);
+        });
+      }
+
+      playDraw() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const chords = [400, 360, 320];
+        chords.forEach((f, i) => {
+          setTimeout(() => {
+            this.playTone(f, 'sawtooth', 0.25, 0.12);
+          }, i * 110);
+        });
+      }
+
+      playReset() {
+        this.playTone(330, 'triangle', 0.15, 0.15);
+      }
+    }
+
+    const audio = new NeonAudio();
+
+    /* ==========================================================
+       CANVAS BACKGROUND: NEON OCEAN WAVE & GRID
+       ========================================================== */
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgWidth = 0;
+    let bgHeight = 0;
+    let waveOffset = 0;
+
+    function resizeBackground() {
+      bgWidth = bgCanvas.width = window.innerWidth;
+      bgHeight = bgCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeBackground);
+    resizeBackground();
+
+    function renderBackground(t) {
+      bgCtx.fillStyle = '#0a0a0a';
+      bgCtx.fillRect(0, 0, bgWidth, bgHeight);
+
+      // Deep subtle radial glow in center
+      const grad = bgCtx.createRadialGradient(
+        bgWidth * 0.5, bgHeight * 0.5, 50,
+        bgWidth * 0.5, bgHeight * 0.5, Math.max(bgWidth, bgHeight) * 0.75
+      );
+      grad.addColorStop(0, '#16162a');
+      grad.addColorStop(1, '#07070d');
+      bgCtx.fillStyle = grad;
+      bgCtx.fillRect(0, 0, bgWidth, bgHeight);
+
+      // Faint cyber grid lines pulsing
+      const pulse = (Math.sin(t * 0.0018) + 1) * 0.5;
+      bgCtx.strokeStyle = `rgba(0, 255, 234, ${0.03 + pulse * 0.035})`;
+      bgCtx.lineWidth = 1;
+      const gridSize = 45;
+
+      for (let x = 0; x < bgWidth; x += gridSize) {
+        bgCtx.beginPath();
+        bgCtx.moveTo(x, 0);
+        bgCtx.lineTo(x, bgHeight);
+        bgCtx.stroke();
+      }
+      for (let y = 0; y < bgHeight; y += gridSize) {
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, y);
+        bgCtx.lineTo(bgWidth, y);
+        bgCtx.stroke();
+      }
+
+      // Neon Wave Ripples across bottom harbor
+      waveOffset += 0.025;
+      const waveCount = 3;
+      const waveColors = ['rgba(0, 255, 234, 0.12)', 'rgba(255, 0, 255, 0.1)', 'rgba(0, 255, 234, 0.18)'];
+
+      for (let w = 0; w < waveCount; w++) {
+        bgCtx.beginPath();
+        const baseHeight = bgHeight * 0.72 + w * 28;
+        bgCtx.moveTo(0, bgHeight);
+        for (let x = 0; x <= bgWidth; x += 15) {
+          const y = baseHeight + Math.sin(x * 0.008 + waveOffset + w * 1.5) * (14 + w * 6) + Math.cos(x * 0.003 - waveOffset) * 8;
+          bgCtx.lineTo(x, y);
+        }
+        bgCtx.lineTo(bgWidth, bgHeight);
+        bgCtx.closePath();
+        bgCtx.fillStyle = waveColors[w];
+        bgCtx.fill();
+        bgCtx.strokeStyle = w === 2 ? 'rgba(0, 255, 234, 0.35)' : 'rgba(255, 0, 255, 0.25)';
+        bgCtx.lineWidth = 2;
+        bgCtx.stroke();
+      }
+
+      requestAnimationFrame(renderBackground);
+    }
+    requestAnimationFrame(renderBackground);
+
+    /* ==========================================================
+       CANVAS FX: PARTICLES, CELEBRATION CONFETTI & RIPPLES
+       ========================================================== */
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let fxWidth = 0, fxHeight = 0;
+    const particles = [];
+    const confettiList = [];
+
+    function resizeFx() {
+      fxWidth = fxCanvas.width = window.innerWidth;
+      fxHeight = fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeFx);
+    resizeFx();
+
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 2;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.life = 1;
+        this.decay = Math.random() * 0.03 + 0.02;
+        this.size = Math.random() * 3 + 2;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vx *= 0.94;
+        this.vy *= 0.94;
+        this.life -= this.decay;
+      }
+      draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    class Confetti {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        const palette = ['#00ffea', '#ff00ff', '#ffea00', '#ffffff'];
+        this.color = palette[Math.floor(Math.random() * palette.length)];
+        this.vx = (Math.random() - 0.5) * 8;
+        this.vy = Math.random() * -7 - 3;
+        this.gravity = 0.22;
+        this.rotation = Math.random() * 360;
+        this.rotSpeed = (Math.random() - 0.5) * 12;
+        this.width = Math.random() * 8 + 6;
+        this.height = Math.random() * 5 + 4;
+        this.life = 1;
+        this.decay = Math.random() * 0.008 + 0.008;
+      }
+      update() {
+        this.vy += this.gravity;
+        this.x += this.vx;
+        this.y += this.vy;
+        this.rotation += this.rotSpeed;
+        this.life -= this.decay;
+      }
+      draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate((this.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = this.color;
+        ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
+        ctx.restore();
+      }
+    }
+
+    function createCellBurst(element, color) {
+      const rect = element.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 24; i++) {
+        particles.push(new Particle(cx, cy, color));
+      }
+    }
+
+    function triggerVictoryConfetti() {
+      for (let i = 0; i < 90; i++) {
+        confettiList.push(new Confetti(fxWidth * 0.5 + (Math.random() - 0.5) * 150, fxHeight * 0.45));
+      }
+    }
+
+    function renderFx() {
+      fxCtx.clearRect(0, 0, fxWidth, fxHeight);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.update();
+        p.draw(fxCtx);
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = confettiList.length - 1; i >= 0; i--) {
+        const c = confettiList[i];
+        c.update();
+        c.draw(fxCtx);
+        if (c.life <= 0 || c.y > fxHeight + 20) confettiList.splice(i, 1);
+      }
+
+      requestAnimationFrame(renderFx);
+    }
+    requestAnimationFrame(renderFx);
+
+    /* ==========================================================
+       GAME STATE & LOGIC
+       ========================================================== */
+    const SVG_BOAT = `
+      <svg class="marker-svg" viewBox="0 0 100 100" style="color: #00ffea;">
+        <!-- Hull -->
+        <path d="M12 66 L88 66 L74 82 L26 82 Z" fill="rgba(0, 255, 234, 0.25)" stroke="#00ffea" stroke-width="5" stroke-linejoin="round"/>
+        <!-- Keel neon accent -->
+        <line x1="30" y1="82" x2="70" y2="82" stroke="#ffea00" stroke-width="3" stroke-linecap="round"/>
+        <!-- Main Sail -->
+        <path d="M48 62 L48 18 L20 58 Z" fill="rgba(0, 255, 234, 0.4)" stroke="#00ffea" stroke-width="4.5" stroke-linejoin="round"/>
+        <!-- Jib Sail -->
+        <path d="M53 62 L53 28 L78 58 Z" fill="rgba(0, 255, 234, 0.28)" stroke="#00ffea" stroke-width="4" stroke-linejoin="round"/>
+        <!-- Bow Wave -->
+        <path d="M84 72 Q92 72 96 78" stroke="#ffea00" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    const SVG_LIGHTHOUSE = `
+      <svg class="marker-svg" viewBox="0 0 100 100" style="color: #ff00ff;">
+        <!-- Foundation & Tower -->
+        <polygon points="36 84, 64 84, 57 36, 43 36" fill="rgba(255, 0, 255, 0.28)" stroke="#ff00ff" stroke-width="5" stroke-linejoin="round"/>
+        <!-- Cyber Tower Bands -->
+        <line x1="39" y1="68" x2="61" y2="68" stroke="#ff00ff" stroke-width="3"/>
+        <line x1="41" y1="52" x2="59" y2="52" stroke="#ff00ff" stroke-width="3"/>
+        <!-- Lantern Chamber -->
+        <rect x="42" y="24" width="16" height="12" fill="rgba(255, 234, 0, 0.35)" stroke="#ff00ff" stroke-width="3.5" rx="2"/>
+        <!-- Dome Top -->
+        <path d="M40 24 Q50 14 60 24 Z" fill="rgba(255, 0, 255, 0.5)" stroke="#ff00ff" stroke-width="3.5"/>
+        <!-- Light Beams -->
+        <line x1="38" y1="30" x2="10" y2="18" stroke="#ffea00" stroke-width="4" stroke-linecap="round"/>
+        <line x1="62" y1="30" x2="90" y2="18" stroke="#ffea00" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="50" cy="30" r="3" fill="#ffea00"/>
+      </svg>
+    `;
+
+    const WINNING_COMBOS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8], // Horizontal
+      [0, 3, 6], [1, 4, 7], [2, 5, 8], // Vertical
+      [0, 4, 8], [2, 4, 6]             // Diagonals
+    ];
+
+    let board = Array(9).fill(null);
+    let currentPlayer = 1; // 1 = Boat, 2 = Lighthouse
+    let isGameOver = false;
+    let scores = {
+      p1: parseInt(localStorage.getItem('nh_p1') || '0', 10),
+      p2: parseInt(localStorage.getItem('nh_p2') || '0', 10),
+      draws: parseInt(localStorage.getItem('nh_draws') || '0', 10)
+    };
+
+    // DOM Elements
+    const cells = document.querySelectorAll('.cell');
+    const p1ScoreEl = document.getElementById('p1-score');
+    const p2ScoreEl = document.getElementById('p2-score');
+    const p1Badge = document.getElementById('p1-badge');
+    const p2Badge = document.getElementById('p2-badge');
+    const turnDot = document.getElementById('turn-dot');
+    const turnText = document.getElementById('turn-text');
+    const soundBtn = document.getElementById('sound-btn');
+    const soundIconOn = document.getElementById('sound-icon-on');
+    const soundIconOff = document.getElementById('sound-icon-off');
+    const restartBtn = document.getElementById('restart-btn');
+    const startOverlay = document.getElementById('start-overlay');
+    const startBtn = document.getElementById('start-btn');
+    const endOverlay = document.getElementById('end-overlay');
+    const endTitle = document.getElementById('end-title');
+    const endSubtitle = document.getElementById('end-subtitle');
+    const statP1El = document.getElementById('stat-p1');
+    const statP2El = document.getElementById('stat-p2');
+    const statDrawsEl = document.getElementById('stat-draws');
+    const playAgainBtn = document.getElementById('play-again-btn');
+    const arenaEl = document.getElementById('arena');
+
+    function updateScoreDisplay() {
+      if (p1ScoreEl) p1ScoreEl.textContent = scores.p1;
+      if (p2ScoreEl) p2ScoreEl.textContent = scores.p2;
+      localStorage.setItem('nh_p1', scores.p1);
+      localStorage.setItem('nh_p2', scores.p2);
+      localStorage.setItem('nh_draws', scores.draws);
+    }
+
+    function updateTurnUI() {
+      if (currentPlayer === 1) {
+        if (p1Badge) p1Badge.classList.add('active-p1');
+        if (p2Badge) p2Badge.classList.remove('active-p2');
+        if (turnDot) {
+          turnDot.style.background = '#00ffea';
+          turnDot.style.boxShadow = '0 0 10px #00ffea';
+        }
+        if (turnText) {
+          turnText.className = 'p1-color';
+          turnText.textContent = "Boat Player's Turn";
+        }
+      } else {
+        if (p2Badge) p2Badge.classList.add('active-p2');
+        if (p1Badge) p1Badge.classList.remove('active-p1');
+        if (turnDot) {
+          turnDot.style.background = '#ff00ff';
+          turnDot.style.boxShadow = '0 0 10px #ff00ff';
+        }
+        if (turnText) {
+          turnText.className = 'p2-color';
+          turnText.textContent = "Light Player's Turn";
+        }
+      }
+    }
+
+    function checkWinner() {
+      for (let combo of WINNING_COMBOS) {
+        const [a, b, c] = combo;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { winner: board[a], combo };
+        }
+      }
+      if (board.every(cell => cell !== null)) {
+        return { winner: 'draw', combo: null };
+      }
+      return null;
+    }
+
+    function screenShake() {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      arenaEl.style.transition = 'transform 0.05s ease';
+      const intensity = 8;
+      arenaEl.style.transform = `translate(${(Math.random() - 0.5) * intensity}px, ${(Math.random() - 0.5) * intensity}px)`;
+      setTimeout(() => {
+        arenaEl.style.transform = `translate(${(Math.random() - 0.5) * -intensity}px, ${(Math.random() - 0.5) * -intensity}px)`;
+        setTimeout(() => {
+          arenaEl.style.transform = 'translate(0, 0)';
+        }, 50);
+      }, 50);
+    }
+
+    function makeMove(index) {
+      if (isGameOver || board[index] !== null) return false;
+
+      board[index] = currentPlayer;
+      const cellEl = cells[index];
+      const markerColor = currentPlayer === 1 ? '#00ffea' : '#ff00ff';
+      cellEl.innerHTML = currentPlayer === 1 ? SVG_BOAT : SVG_LIGHTHOUSE;
+
+      // Animate Pop-in
+      requestAnimationFrame(() => {
+        const svg = cellEl.querySelector('.marker-svg');
+        if (svg) svg.classList.add('spawned');
+      });
+
+      // Sound & Haptic
+      if (currentPlayer === 1) {
+        audio.playPlaceBoat();
+      } else {
+        audio.playPlaceLight();
+      }
+      if (navigator.vibrate) navigator.vibrate(18);
+
+      createCellBurst(cellEl, markerColor);
+
+      const result = checkWinner();
+      if (result) {
+        handleGameOver(result);
+      } else {
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        updateTurnUI();
+      }
+      return true;
+    }
+
+    function handleGameOver(result) {
+      isGameOver = true;
+
+      if (result.winner === 'draw') {
+        scores.draws++;
+        audio.playDraw();
+        if (turnText) {
+          turnText.textContent = "Round Stalemate";
+          turnText.className = "";
+          turnText.style.color = "#ffea00";
+        }
+        setTimeout(() => {
+          showEndOverlay('draw');
+        }, 900);
+      } else {
+        const winnerNum = result.winner;
+        if (winnerNum === 1) scores.p1++;
+        else scores.p2++;
+
+        audio.playWin();
+        triggerVictoryConfetti();
+        screenShake();
+
+        // Highlight winning line
+        result.combo.forEach(idx => {
+          if (cells[idx]) cells[idx].classList.add('winning-cell');
+        });
+
+        setTimeout(() => {
+          showEndOverlay(winnerNum);
+        }, 1200);
+      }
+
+      updateScoreDisplay();
+    }
+
+    function showEndOverlay(winner) {
+      if (winner === 'draw') {
+        endTitle.textContent = "GRID STALEMATE";
+        endTitle.style.color = "#ffea00";
+        endSubtitle.textContent = "Neither boat nor beacon claimed the neon harbor.";
+      } else if (winner === 1) {
+        endTitle.textContent = "BOAT VICTORIOUS";
+        endTitle.style.color = "#00ffea";
+        endSubtitle.textContent = "Player 1 navigated with total supremacy!";
+      } else {
+        endTitle.textContent = "LIGHT VICTORIOUS";
+        endTitle.style.color = "#ff00ff";
+        endSubtitle.textContent = "Player 2 illuminated the entire water zone!";
+      }
+
+      statP1El.textContent = scores.p1;
+      statP2El.textContent = scores.p2;
+      statDrawsEl.textContent = scores.draws;
+      endOverlay.classList.remove('hidden');
+    }
+
+    function resetBoard() {
+      board = Array(9).fill(null);
+      isGameOver = false;
+      cells.forEach(c => {
+        c.innerHTML = '';
+        c.classList.remove('winning-cell');
+      });
+      currentPlayer = 1;
+      updateTurnUI();
+      endOverlay.classList.add('hidden');
+    }
+
+    /* ==========================================================
+       USER INPUT HANDLING: POINTER, KEYBOARD, SWIPE
+       ========================================================== */
+    // Cell clicks / touches
+    cells.forEach((cell, idx) => {
+      cell.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        makeMove(idx);
+      });
+      cell.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          makeMove(idx);
+        }
+      });
+    });
+
+    // Keyboard controls: 1-9 & R
+    window.addEventListener('keydown', (e) => {
+      const key = e.key;
+      if (key >= '1' && key <= '9') {
+        const idx = parseInt(key, 10) - 1;
+        makeMove(idx);
+      } else if (key.toLowerCase() === 'r') {
+        audio.playReset();
+        resetBoard();
+      }
+    });
+
+    // Swipe down on arena to reset
+    let touchStartY = null;
+    let touchStartX = null;
+    window.addEventListener('pointerdown', (e) => {
+      touchStartY = e.clientY;
+      touchStartX = e.clientX;
+    }, { passive: true });
+
+    window.addEventListener('pointerup', (e) => {
+      if (touchStartY === null || touchStartX === null) return;
+      const dy = e.clientY - touchStartY;
+      const dx = Math.abs(e.clientX - touchStartX);
+      if (dy > 90 && dx < 60) {
+        // Clear / reset round with downward swipe gesture
+        audio.playReset();
+        resetBoard();
+      }
+      touchStartY = null;
+      touchStartX = null;
+    }, { passive: true });
+
+    // Buttons
+    startBtn.addEventListener('click', () => {
+      audio.init();
+      audio.playTone(523.25, 'triangle', 0.2);
+      startOverlay.classList.add('hidden');
+      resetBoard();
+    });
+
+    playAgainBtn.addEventListener('click', () => {
+      audio.playTone(523.25, 'triangle', 0.2);
+      resetBoard();
+    });
+
+    restartBtn.addEventListener('click', () => {
+      audio.playReset();
+      resetBoard();
+    });
+
+    function syncMuteIcon() {
+      if (audio.muted) {
+        soundIconOn.style.display = 'none';
+        soundIconOff.style.display = 'block';
+        soundBtn.style.color = '#ff00ff';
+        soundBtn.style.borderColor = 'rgba(255, 0, 255, 0.4)';
+      } else {
+        soundIconOn.style.display = 'block';
+        soundIconOff.style.display = 'none';
+        soundBtn.style.color = '#00ffea';
+        soundBtn.style.borderColor = 'rgba(0, 255, 234, 0.4)';
+      }
+    }
+
+    soundBtn.addEventListener('click', () => {
+      audio.toggleMute();
+      syncMuteIcon();
+    });
+
+    // Initial state setup
+    syncMuteIcon();
+    updateScoreDisplay();
+    updateTurnUI();
+
+    // Tab pause / resume protection
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && audio.ctx && audio.ctx.state === 'running') {
+        audio.ctx.suspend();
+      }
+    });
+  </script>
+</body>
+</html>
