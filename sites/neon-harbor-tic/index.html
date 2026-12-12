@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="apple-mobile-web-app-title" content="Neon Harbor">
+<meta name="apple-mobile-web-app-title" content="Tic-Tac-Toe vs Bot">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta charset="utf-8">
-  <title>Neon Harbor - Cyber Tic-Tac-Toe</title>
-  <meta name="description" content="A neon maritime cyber Tic-Tac-Toe featuring high-tech speedboats and glowing lighthouses.">
+  <title>Tic-Tac-Toe vs Bot - Cyber Neon Duel</title>
+  <meta name="description" content="A neon maritime cyber Tic-Tac-Toe featuring high-tech speedboats and glowing lighthouses against an AI bot.">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0a0a0a">
-  <meta name="atlas-build" content="fyfk8nguh2smtea7ugkm">
+  <meta name="atlas-build" content="8ihrop9v5rhgrp4qvgb2">
   <meta name="atlas-kind" content="game">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -178,6 +178,13 @@
       box-shadow: 0 0 10px #00ffea;
       transition: background 0.3s, box-shadow 0.3s;
     }
+    .turn-indicator-dot.thinking {
+      animation: botThinkingPulse 0.8s infinite alternate ease-in-out;
+    }
+    @keyframes botThinkingPulse {
+      0% { transform: scale(0.8); opacity: 0.5; box-shadow: 0 0 5px #ff00ff; }
+      100% { transform: scale(1.4); opacity: 1; box-shadow: 0 0 18px #ff00ff, 0 0 30px #ff00ff; }
+    }
 
     /* Arena & Grid */
     .arena {
@@ -290,7 +297,7 @@
       pointer-events: none;
     }
     .title-banner {
-      font-size: clamp(32px, 8vw, 54px);
+      font-size: clamp(28px, 7vw, 48px);
       font-weight: 800;
       letter-spacing: 3px;
       text-transform: uppercase;
@@ -306,9 +313,9 @@
       50% { filter: drop-shadow(0 0 25px rgba(255, 0, 255, 0.7)); }
     }
     .subtitle {
-      font-size: 15px;
+      font-size: 14px;
       color: rgba(255, 255, 255, 0.8);
-      margin-bottom: 24px;
+      margin-bottom: 20px;
       max-width: 380px;
       line-height: 1.5;
     }
@@ -318,7 +325,7 @@
       border-radius: 16px;
       padding: 16px 20px;
       max-width: 360px;
-      margin-bottom: 30px;
+      margin-bottom: 20px;
       box-shadow: 0 0 20px rgba(0, 255, 234, 0.1);
       display: flex;
       flex-direction: column;
@@ -336,6 +343,50 @@
       height: 32px;
       flex-shrink: 0;
     }
+
+    /* Difficulty Picker */
+    .level-picker-container {
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .level-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: rgba(255, 255, 255, 0.6);
+      text-transform: uppercase;
+    }
+    .level-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    .level-btn {
+      background: rgba(30, 30, 47, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+    .level-btn:hover {
+      background: rgba(45, 45, 68, 0.9);
+      border-color: rgba(0, 255, 234, 0.4);
+    }
+    .level-btn.active {
+      background: rgba(255, 0, 255, 0.2);
+      border-color: #ff00ff;
+      color: #ff00ff;
+      box-shadow: 0 0 12px rgba(255, 0, 255, 0.4);
+    }
+
     .play-btn {
       background: linear-gradient(135deg, #00ffea, #ff00ff);
       color: #0a0a0a;
@@ -400,6 +451,134 @@
     }
   </style>
 <style id="atlas-game-guard">html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}</style>
+<script id="atlas-bot">(function () {
+  "use strict";
+  var WIN = 1000000, TIMEOUT = {};
+  var LEVELS = {
+    easy: { time: 80, depth: 2, noise: 0.35 },
+    medium: { time: 300, depth: 4, noise: 0.08 },
+    hard: { time: 900, depth: 99, noise: 0 }
+  };
+  var ALIAS = { 1: "easy", 2: "medium", 3: "hard", "קל": "easy", "בינוני": "medium", "קשה": "hard", normal: "medium", expert: "hard", impossible: "hard" };
+  function now() { return (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now(); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  function AtlasBot(game) {
+    if (!game || typeof game.moves !== "function" || typeof game.play !== "function" || typeof game.winner !== "function")
+      throw new Error("AtlasBot needs { moves(state, player), play(state, move, player), winner(state) }");
+    var next = game.next || function (p) { return p === 1 ? 2 : 1; };
+    var keyOf = game.key || function (s) { return JSON.stringify(s); };
+    var deadline = 0, nodes = 0, cut = false, table = null;
+
+    function result(s, toMove, ply) {
+      var w = game.winner(s, toMove);
+      if (w === null || w === undefined || w === false || w === 0) return null;
+      if (w === "draw" || w === -1) return 0;
+      return w === toMove ? WIN - ply : -(WIN - ply);
+    }
+    function playout(s, toMove) {
+      var p = toMove, cur = s;
+      for (var i = 0; i < 200; i++) {
+        var w = game.winner(cur, p);
+        if (w !== null && w !== undefined && w !== false && w !== 0) return (w === "draw" || w === -1) ? 0 : (w === toMove ? 1 : -1);
+        var ms = game.moves(cur, p);
+        if (!ms || !ms.length) return 0;
+        cur = game.play(cur, pick(ms), p);
+        p = next(p, cur);
+      }
+      return 0;
+    }
+    function leaf(s, toMove) {
+      cut = true;
+      if (typeof game.evaluate === "function") {
+        var e = Number(game.evaluate(s, toMove)) || 0;
+        return Math.max(-WIN / 2, Math.min(WIN / 2, e));
+      }
+      var sum = 0, n = 6;
+      for (var i = 0; i < n; i++) sum += playout(s, toMove);
+      return Math.round(sum / n * 100);
+    }
+    function negamax(s, toMove, depth, alpha, beta, ply) {
+      if ((++nodes & 255) === 0 && now() > deadline) throw TIMEOUT;
+      var r = result(s, toMove, ply);
+      if (r !== null) return r;
+      if (depth <= 0) return leaf(s, toMove);
+      var k = keyOf(s) + "|" + toMove, hit = table.get(k), a0 = alpha;
+      if (hit && hit.depth >= depth) {
+        if (hit.flag === 0) return hit.value;
+        if (hit.flag === 1 && hit.value > alpha) alpha = hit.value;
+        else if (hit.flag === 2 && hit.value < beta) beta = hit.value;
+        if (alpha >= beta) return hit.value;
+      }
+      var ms = game.moves(s, toMove);
+      if (!ms || !ms.length) return 0;
+      if (hit && hit.best !== undefined) {
+        var bi = -1, hb = JSON.stringify(hit.best);
+        for (var j = 0; j < ms.length; j++) if (JSON.stringify(ms[j]) === hb) { bi = j; break; }
+        if (bi > 0) { var t = ms[0]; ms[0] = ms[bi]; ms[bi] = t; }
+      }
+      var best = -Infinity, bestMove = ms[0];
+      for (var i = 0; i < ms.length; i++) {
+        var ns = game.play(s, ms[i], toMove);
+        var v = -negamax(ns, next(toMove, ns), depth - 1, -beta, -alpha, ply + 1);
+        if (v > best) { best = v; bestMove = ms[i]; }
+        if (v > alpha) alpha = v;
+        if (alpha >= beta) break;
+      }
+      table.set(k, { depth: depth, value: best, flag: best <= a0 ? 2 : best >= beta ? 1 : 0, best: bestMove });
+      return best;
+    }
+
+    function choose(state, player, level) {
+      var cfg = LEVELS[ALIAS[level] || level] || LEVELS.medium;
+      var ms = game.moves(state, player);
+      if (!ms || !ms.length) return null;
+      if (ms.length === 1) return ms[0];
+      if (cfg.noise && Math.random() < cfg.noise) return pick(ms);
+      for (var w = 0; w < ms.length; w++) {   // a win in one is always taken
+        var ws = game.play(state, ms[w], player);
+        if (game.winner(ws, next(player, ws)) === player) return ms[w];
+      }
+      deadline = now() + cfg.time; nodes = 0; table = new Map();
+      var bestMoves = [pick(ms)];
+      for (var d = 1; d <= cfg.depth; d++) {
+        cut = false;
+        try {
+          var scores = [], top = -Infinity;
+          for (var i = 0; i < ms.length; i++) {
+            var ns = game.play(state, ms[i], player);
+            var v = -negamax(ns, next(player, ns), d - 1, -WIN - 1, WIN + 1, 1);
+            scores.push(v);
+            if (v > top) top = v;
+          }
+          bestMoves = [];
+          for (var k = 0; k < ms.length; k++) if (scores[k] === top) bestMoves.push(ms[k]);
+          if (!cut || top >= WIN - 100 || top <= -(WIN - 100)) break;   // the whole game was searched, or the result is proven
+        } catch (e) {
+          if (e !== TIMEOUT) throw e;
+          break;   // keep the last depth that finished
+        }
+      }
+      table = null;
+      return pick(bestMoves);
+    }
+    function chooseAsync(state, player, level, minDelay) {
+      var t0 = now(), wait = minDelay === undefined ? 350 : minDelay;
+      return new Promise(function (resolve, reject) {
+        setTimeout(function () {
+          try {
+            var m = choose(state, player, level);
+            setTimeout(function () { resolve(m); }, Math.max(0, wait - (now() - t0)));
+          } catch (e) { reject(e); }
+        }, 30);
+      });
+    }
+    return { choose: choose, chooseAsync: chooseAsync };
+  }
+  AtlasBot.levels = ["easy", "medium", "hard"];
+  if (typeof window !== "undefined") window.AtlasBot = AtlasBot;
+  if (typeof globalThis !== "undefined") globalThis.AtlasBot = AtlasBot;
+})();</script>
 </head>
 <body>
   <div id="game-container">
@@ -421,12 +600,12 @@
       <!-- Cumulative Score Board -->
       <div class="score-board">
         <div id="p1-badge" class="player-tag active-p1">
-          <span class="player-label p1-color">BOAT P1</span>
+          <span class="player-label p1-color">YOU (BOAT)</span>
           <span id="p1-score" class="score-num">0</span>
         </div>
         <div class="score-divider">VS</div>
         <div id="p2-badge" class="player-tag">
-          <span class="player-label p2-color">LIGHT P2</span>
+          <span class="player-label p2-color">BOT (LIGHT)</span>
           <span id="p2-score" class="score-num">0</span>
         </div>
       </div>
@@ -435,7 +614,7 @@
     <!-- Turn Banner -->
     <div class="turn-bar">
       <div id="turn-dot" class="turn-indicator-dot"></div>
-      <span id="turn-text" class="p1-color">Boat Player's Turn</span>
+      <span id="turn-text" class="p1-color">Your Turn</span>
     </div>
 
     <!-- 3x3 Arena -->
@@ -460,8 +639,8 @@
 
     <!-- Start Overlay -->
     <div id="start-overlay" class="overlay">
-      <h1 class="title-banner">NEON HARBOR</h1>
-      <p class="subtitle">A futuristic maritime cyber duel on glowing waters.</p>
+      <h1 class="title-banner">TIC-TAC-TOE VS BOT</h1>
+      <p class="subtitle">A futuristic cyber duel against an AI opponent on glowing waters.</p>
       <div class="rules-card">
         <div class="rule-item">
           <svg class="rule-icon" viewBox="0 0 100 100" style="color:#00ffea; filter:drop-shadow(0 0 5px #00ffea);">
@@ -469,7 +648,7 @@
             <path d="M48 65 L48 20 L25 55 Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="4"/>
             <path d="M52 65 L52 30 L72 55 Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="4"/>
           </svg>
-          <div><strong>Player 1 (Boat):</strong> Command the neon speed vessel to seize control.</div>
+          <div><strong>Player 1 (You):</strong> Command the neon speed vessel to seize control.</div>
         </div>
         <div class="rule-item">
           <svg class="rule-icon" viewBox="0 0 100 100" style="color:#ff00ff; filter:drop-shadow(0 0 5px #ff00ff);">
@@ -477,13 +656,24 @@
             <rect x="42" y="25" width="16" height="10" fill="currentColor" fill-opacity="0.5" stroke="currentColor" stroke-width="3"/>
             <path d="M30 25 L10 15 M70 25 L90 15" stroke="#ffea00" stroke-width="4" stroke-linecap="round"/>
           </svg>
-          <div><strong>Player 2 (Lighthouse):</strong> Beam intense cyber light across the grid.</div>
+          <div><strong>Player 2 (AI Bot):</strong> Beam intense cyber light across the grid.</div>
         </div>
         <div class="rule-item">
           <span style="font-size: 20px;">⚡</span>
           <div>Align 3 markers horizontally, vertically, or diagonally to triumph.</div>
         </div>
       </div>
+
+      <!-- Difficulty Picker -->
+      <div class="level-picker-container">
+        <span class="level-label">Select Difficulty</span>
+        <div class="level-buttons">
+          <button class="level-btn" data-level="easy">EASY</button>
+          <button class="level-btn" data-level="medium">MEDIUM</button>
+          <button class="level-btn" data-level="hard">HARD</button>
+        </div>
+      </div>
+
       <button id="start-btn" class="play-btn">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         ENGAGE
@@ -492,12 +682,12 @@
 
     <!-- Win / Draw Overlay -->
     <div id="end-overlay" class="overlay hidden">
-      <h2 id="end-title" class="game-result-title">BOAT VICTORIOUS</h2>
-      <p id="end-subtitle" class="game-result-desc">Player 1 claimed harbor supremacy!</p>
+      <h2 id="end-title" class="game-result-title">YOU ARE VICTORIOUS</h2>
+      <p id="end-subtitle" class="game-result-desc">You claimed harbor supremacy over the Bot!</p>
       <div class="stat-box">
         <div class="stat-pill">
           <div id="stat-p1" class="stat-num">0</div>
-          <div class="stat-label">Boat Wins</div>
+          <div class="stat-label">Your Wins</div>
         </div>
         <div class="stat-pill">
           <div id="stat-draws" class="stat-num">0</div>
@@ -505,7 +695,7 @@
         </div>
         <div class="stat-pill">
           <div id="stat-p2" class="stat-num">0</div>
-          <div class="stat-label">Light Wins</div>
+          <div class="stat-label">Bot Wins</div>
         </div>
       </div>
       <button id="play-again-btn" class="play-btn">
@@ -871,13 +1061,48 @@
     ];
 
     let board = Array(9).fill(null);
-    let currentPlayer = 1; // 1 = Boat, 2 = Lighthouse
+    let currentPlayer = 1; // 1 = Human (Boat), 2 = Bot (Lighthouse)
+    let roundStarter = 1; // Alternates starting player each round
     let isGameOver = false;
+    let isBotThinking = false;
+    let botDifficulty = localStorage.getItem('nh_bot_level') || 'medium';
+
     let scores = {
       p1: parseInt(localStorage.getItem('nh_p1') || '0', 10),
       p2: parseInt(localStorage.getItem('nh_p2') || '0', 10),
       draws: parseInt(localStorage.getItem('nh_draws') || '0', 10)
     };
+
+    /* ATLAS BOT ENGINE INTEGRATION */
+    let atlasBot = null;
+    if (window.AtlasBot) {
+      atlasBot = window.AtlasBot({
+        moves: (s, p) => {
+          const valid = [];
+          for (let i = 0; i < s.length; i++) {
+            if (s[i] === null) valid.push(i);
+          }
+          return valid;
+        },
+        play: (s, m, p) => {
+          const next = s.slice();
+          next[m] = p;
+          return next;
+        },
+        winner: (s) => {
+          for (let combo of WINNING_COMBOS) {
+            const [a, b, c] = combo;
+            if (s[a] && s[a] === s[b] && s[a] === s[c]) {
+              return s[a];
+            }
+          }
+          if (s.every(c => c !== null)) {
+            return "draw";
+          }
+          return null;
+        }
+      });
+    }
 
     // DOM Elements
     const cells = document.querySelectorAll('.cell');
@@ -901,6 +1126,27 @@
     const statDrawsEl = document.getElementById('stat-draws');
     const playAgainBtn = document.getElementById('play-again-btn');
     const arenaEl = document.getElementById('arena');
+    const levelBtns = document.querySelectorAll('.level-btn');
+
+    // Setup Difficulty Picker
+    function updateLevelButtonsUI() {
+      levelBtns.forEach(btn => {
+        if (btn.dataset.level === botDifficulty) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+    }
+
+    levelBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        botDifficulty = btn.dataset.level;
+        localStorage.setItem('nh_bot_level', botDifficulty);
+        updateLevelButtonsUI();
+      });
+    });
+    updateLevelButtonsUI();
 
     function updateScoreDisplay() {
       if (p1ScoreEl) p1ScoreEl.textContent = scores.p1;
@@ -915,23 +1161,25 @@
         if (p1Badge) p1Badge.classList.add('active-p1');
         if (p2Badge) p2Badge.classList.remove('active-p2');
         if (turnDot) {
+          turnDot.className = 'turn-indicator-dot';
           turnDot.style.background = '#00ffea';
           turnDot.style.boxShadow = '0 0 10px #00ffea';
         }
         if (turnText) {
           turnText.className = 'p1-color';
-          turnText.textContent = "Boat Player's Turn";
+          turnText.textContent = "Your Turn";
         }
       } else {
         if (p2Badge) p2Badge.classList.add('active-p2');
         if (p1Badge) p1Badge.classList.remove('active-p1');
         if (turnDot) {
+          turnDot.className = 'turn-indicator-dot' + (isBotThinking ? ' thinking' : '');
           turnDot.style.background = '#ff00ff';
           turnDot.style.boxShadow = '0 0 10px #ff00ff';
         }
         if (turnText) {
           turnText.className = 'p2-color';
-          turnText.textContent = "Light Player's Turn";
+          turnText.textContent = isBotThinking ? "Bot is thinking..." : "Bot's Turn";
         }
       }
     }
@@ -963,7 +1211,7 @@
     }
 
     function makeMove(index) {
-      if (isGameOver || board[index] !== null) return false;
+      if (isGameOver || board[index] !== null || (currentPlayer === 2 && !isBotThinking)) return false;
 
       board[index] = currentPlayer;
       const cellEl = cells[index];
@@ -992,12 +1240,53 @@
       } else {
         currentPlayer = currentPlayer === 1 ? 2 : 1;
         updateTurnUI();
+        if (currentPlayer === 2 && !isGameOver) {
+          triggerBotMove();
+        }
       }
       return true;
     }
 
+    async function triggerBotMove() {
+      if (isGameOver) return;
+      isBotThinking = true;
+      updateTurnUI();
+
+      // Delay to let thinking animation display smoothly
+      const startTime = Date.now();
+      let move = null;
+
+      if (atlasBot) {
+        try {
+          move = await atlasBot.chooseAsync(board.slice(), 2, botDifficulty);
+        } catch (e) {
+          console.error("Bot error:", e);
+        }
+      }
+
+      // Fallback if AtlasBot is unavailable or returns invalid move
+      if (move === null || move === undefined || board[move] !== null) {
+        const available = board.map((v, i) => v === null ? i : null).filter(v => v !== null);
+        if (available.length > 0) {
+          move = available[Math.floor(Math.random() * available.length)];
+        }
+      }
+
+      const elapsed = Date.now() - startTime;
+      const minDelay = 450;
+      if (elapsed < minDelay) {
+        await new Promise(resolve => setTimeout(resolve, minDelay - elapsed));
+      }
+
+      isBotThinking = false;
+      if (!isGameOver && move !== null && move !== undefined && board[move] === null) {
+        makeMove(move);
+      }
+    }
+
     function handleGameOver(result) {
       isGameOver = true;
+      isBotThinking = false;
 
       if (result.winner === 'draw') {
         scores.draws++;
@@ -1038,13 +1327,13 @@
         endTitle.style.color = "#ffea00";
         endSubtitle.textContent = "Neither boat nor beacon claimed the neon harbor.";
       } else if (winner === 1) {
-        endTitle.textContent = "BOAT VICTORIOUS";
+        endTitle.textContent = "YOU ARE VICTORIOUS";
         endTitle.style.color = "#00ffea";
-        endSubtitle.textContent = "Player 1 navigated with total supremacy!";
+        endSubtitle.textContent = "You navigated with total supremacy over the Bot!";
       } else {
-        endTitle.textContent = "LIGHT VICTORIOUS";
+        endTitle.textContent = "BOT VICTORIOUS";
         endTitle.style.color = "#ff00ff";
-        endSubtitle.textContent = "Player 2 illuminated the entire water zone!";
+        endSubtitle.textContent = "The Bot illuminated the entire water zone!";
       }
 
       statP1El.textContent = scores.p1;
@@ -1056,13 +1345,22 @@
     function resetBoard() {
       board = Array(9).fill(null);
       isGameOver = false;
+      isBotThinking = false;
       cells.forEach(c => {
         c.innerHTML = '';
         c.classList.remove('winning-cell');
       });
-      currentPlayer = 1;
+
+      // Alternates turn starter each round
+      currentPlayer = roundStarter;
+      roundStarter = roundStarter === 1 ? 2 : 1;
+
       updateTurnUI();
       endOverlay.classList.add('hidden');
+
+      if (currentPlayer === 2) {
+        triggerBotMove();
+      }
     }
 
     /* ==========================================================
@@ -1072,12 +1370,16 @@
     cells.forEach((cell, idx) => {
       cell.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        makeMove(idx);
+        if (currentPlayer === 1 && !isBotThinking) {
+          makeMove(idx);
+        }
       });
       cell.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          makeMove(idx);
+          if (currentPlayer === 1 && !isBotThinking) {
+            makeMove(idx);
+          }
         }
       });
     });
@@ -1086,8 +1388,10 @@
     window.addEventListener('keydown', (e) => {
       const key = e.key;
       if (key >= '1' && key <= '9') {
-        const idx = parseInt(key, 10) - 1;
-        makeMove(idx);
+        if (currentPlayer === 1 && !isBotThinking) {
+          const idx = parseInt(key, 10) - 1;
+          makeMove(idx);
+        }
       } else if (key.toLowerCase() === 'r') {
         audio.playReset();
         resetBoard();
