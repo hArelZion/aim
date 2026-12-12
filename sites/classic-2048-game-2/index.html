@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="apple-mobile-web-app-title" content="2048 Classic">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2048 Classic — Retro Arcade Edition</title>
+  <meta name="description" content="Play the classic 2048 tile puzzle game reimagined with a dark retro arcade vibe, modern fluid animations, high score tracking, and smooth responsive controls.">
+  <meta name="atlas-build" content="zgs4779ok6a2da288hbz">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #1a1a1a;
+      --bg-card: #2e2e2e;
+      --text-light: #f5f5f5;
+      --accent-coral: #ff6f61;
+      --accent-gold: #ffd700;
+      --grid-bg: #242424;
+      --cell-bg: #383838;
+      
+      --font-display: 'Press Start 2P', monospace;
+      --font-body: 'Space Grotesk', sans-serif;
+      
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.3s ease;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      font-family: var(--font-body);
+      line-height: 1.5;
+    }
+
+    body {
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Focus visible standard */
+    :focus-visible {
+      outline: 3px solid var(--accent-gold);
+      outline-offset: 3px;
+    }
+
+    /* Typography */
+    h1, h2, h3, .arcade-font {
+      font-family: var(--font-display);
+      line-height: 1.2;
+    }
+
+    /* Header Navigation */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(26, 26, 26, 0.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--bg-card);
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text-light);
+    }
+
+    .brand-title {
+      font-size: clamp(0.9rem, 2vw, 1.2rem);
+      color: var(--accent-gold);
+      letter-spacing: -0.5px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-light);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.95rem;
+      transition: color var(--transition-fast);
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-coral);
+    }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      min-height: 70vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4rem 1.5rem;
+      background: linear-gradient(180deg, rgba(26, 26, 26, 0.75) 0%, rgba(26, 26, 26, 0.95) 100%),
+                  url('https://upload.wikimedia.org/wikipedia/commons/9/91/Borne_arcade_Pacman.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled') center/cover no-repeat;
+    }
+
+    .hero-content {
+      max-width: 800px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .hero-badge {
+      background-color: var(--accent-coral);
+      color: #000;
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-size: clamp(1.8rem, 5vw, 3.2rem);
+      color: var(--text-light);
+      text-shadow: 3px 3px 0px var(--accent-coral);
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      color: #ccc;
+      max-width: 600px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.9rem 2rem;
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      text-decoration: none;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-gold);
+      color: #000;
+      box-shadow: 0 4px 0 #c7a700;
+    }
+
+    .btn-primary:hover {
+      background-color: #ffe033;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #c7a700;
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #c7a700;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-light);
+      border: 1px solid #444;
+      box-shadow: 0 4px 0 #1a1a1a;
+    }
+
+    .btn-secondary:hover {
+      background-color: #3e3e3e;
+      transform: translateY(-2px);
+    }
+
+    /* Main Container */
+    .main-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4rem;
+    }
+
+    /* Scoreboard Section */
+    .score-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1rem));
+      gap: 1.5rem;
+      justify-content: center;
+    }
+
+    .score-card {
+      background: var(--bg-card);
+      border: 2px solid #444;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .score-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--accent-coral);
+    }
+
+    .score-card.best::before {
+      background: var(--accent-gold);
+    }
+
+    .score-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 0.5rem;
+    }
+
+    .score-val {
+      font-size: 1.5rem;
+      color: var(--text-light);
+    }
+
+    /* Game Board Section */
+    .game-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .board-container {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      aspect-ratio: 1 / 1;
+      background-color: var(--grid-bg);
+      border-radius: 16px;
+      padding: 16px;
+      border: 4px solid var(--bg-card);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5), 0 0 20px rgba(255, 111, 97, 0.15);
+      touch-action: none;
+    }
+
+    .grid-background {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 12px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-cell {
+      background-color: var(--cell-bg);
+      border-radius: 8px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .tile-container {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+    }
+
+    .tile {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: clamp(1.1rem, 4vw, 1.8rem);
+      font-weight: bold;
+      border-radius: 8px;
+      transition: transform 0.12s ease-in-out;
+      width: calc((100% - 36px) / 4);
+      height: calc((100% - 36px) / 4);
+      box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2);
+      user-select: none;
+    }
+
+    /* Dynamic Tile Colors */
+    .tile-2 { background: #eee4da; color: #776e65; }
+    .tile-4 { background: #ede0c8; color: #776e65; }
+    .tile-8 { background: #f2b179; color: #f9f6f2; }
+    .tile-16 { background: #f59563; color: #f9f6f2; }
+    .tile-32 { background: #f67c5f; color: #f9f6f2; }
+    .tile-64 { background: #f65e3b; color: #f9f6f2; }
+    .tile-128 { background: #edcf72; color: #f9f6f2; font-size: clamp(0.9rem, 3.5vw, 1.4rem); box-shadow: 0 0 10px rgba(237,207,114,0.5); }
+    .tile-256 { background: #edcc61; color: #f9f6f2; font-size: clamp(0.9rem, 3.5vw, 1.4rem); box-shadow: 0 0 15px rgba(237,204,97,0.6); }
+    .tile-512 { background: #edc850; color: #f9f6f2; font-size: clamp(0.9rem, 3.5vw, 1.4rem); box-shadow: 0 0 20px rgba(237,200,80,0.7); }
+    .tile-1024 { background: #edc53f; color: #f9f6f2; font-size: clamp(0.7rem, 2.8vw, 1.1rem); box-shadow: 0 0 25px rgba(237,197,63,0.8); }
+    .tile-2048 { background: var(--accent-gold); color: #000; font-size: clamp(0.7rem, 2.8vw, 1.1rem); box-shadow: 0 0 30px var(--accent-gold); }
+    .tile-super { background: var(--accent-coral); color: #fff; font-size: clamp(0.6rem, 2.5vw, 0.9rem); }
+
+    .tile-new {
+      animation: appear 0.18s ease-in-out;
+    }
+
+    .tile-merged {
+      animation: pop 0.18s ease-in-out;
+    }
+
+    @keyframes appear {
+      0% { opacity: 0; transform: scale(0); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    /* Game Overlay */
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(26, 26, 26, 0.92);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-normal);
+    }
+
+    .game-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay-title {
+      font-size: 1.8rem;
+      color: var(--accent-gold);
+    }
+
+    /* Controls Section */
+    .controls-section {
+      background-color: var(--bg-card);
+      border-radius: 12px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      border: 1px solid #444;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .control-card {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: rgba(0,0,0,0.2);
+      padding: 1rem;
+      border-radius: 8px;
+    }
+
+    .control-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--grid-bg);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .control-icon svg {
+      width: 24px;
+      height: 24px;
+      fill: var(--accent-coral);
+    }
+
+    .control-text h4 {
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .control-text p {
+      font-size: 0.85rem;
+      color: #aaa;
+    }
+
+    /* Gallery / Retro Showcase Section */
+    .showcase-section {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .section-header {
+      text-align: center;
+    }
+
+    .section-title {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      margin-bottom: 0.5rem;
+      color: var(--accent-gold);
+    }
+
+    .section-desc {
+      color: #aaa;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .gallery-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #444;
+      transition: transform var(--transition-fast);
+    }
+
+    .gallery-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .gallery-img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      aspect-ratio: 16/9;
+      display: block;
+    }
+
+    .gallery-info {
+      padding: 1.25rem;
+    }
+
+    .gallery-info h3 {
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .gallery-info p {
+      font-size: 0.85rem;
+      color: #bbb;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: auto;
+      background-color: #111;
+      border-top: 2px solid var(--bg-card);
+      padding: 3rem 1.5rem 1.5rem;
+    }
+
+    .footer-content {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .footer-col h4 {
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      color: var(--accent-coral);
+    }
+
+    .footer-col p, .footer-col a {
+      font-size: 0.85rem;
+      color: #aaa;
+      text-decoration: none;
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    .footer-col a:hover {
+      color: var(--accent-gold);
+    }
+
+    .footer-bottom {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding-top: 1.5rem;
+      border-top: 1px solid #222;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.8rem;
+      color: #777;
+    }
+
+    /* Scroll Reveal Animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Accessibility - Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Header -->
+  <header class="header">
+    <a href="#hero" class="brand" aria-label="2048 Classic Home">
+      <img src="logo.svg" alt="" width="36" height="36">
+      <span class="brand-title arcade-font">2048 CLASSIC</span>
+    </a>
+    <nav>
+      <ul class="nav-links">
+        <li><a href="#board">Play</a></li>
+        <li><a href="#controls">Controls</a></li>
+        <li><a href="#about">About</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="hero" class="hero">
+    <div class="hero-content">
+      <span class="hero-badge">Retro Arcade Edition</span>
+      <h1 class="hero-title">JOIN THE TILES, REACH 2048!</h1>
+      <p class="hero-subtitle">Experience the legendary sliding block puzzle wrapped in high-octane early 2000s arcade aesthetic.</p>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;">
+        <a href="#board" class="btn btn-primary">PLAY NOW</a>
+        <a href="#controls" class="btn btn-secondary">HOW TO PLAY</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Game & Info Container -->
+  <main class="main-container">
+
+    <!-- Score & Stats Section -->
+    <section id="score" class="score-section reveal">
+      <div class="score-card">
+        <div class="score-title arcade-font">Score</div>
+        <div id="score-val" class="score-val arcade-font">0</div>
+      </div>
+      <div class="score-card best">
+        <div class="score-title arcade-font">Best</div>
+        <div id="best-val" class="score-val arcade-font">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-title arcade-font">Moves</div>
+        <div id="moves-val" class="score-val arcade-font">0</div>
+      </div>
+    </section>
+
+    <!-- Game Board Section -->
+    <section id="board" class="game-section reveal">
+      <div class="board-container" id="board-container" aria-label="2048 Game Board" role="region">
+        <!-- Overlay for Game Over / Win -->
+        <div id="game-overlay" class="game-overlay">
+          <div id="overlay-title" class="overlay-title arcade-font">GAME OVER</div>
+          <button id="overlay-btn" class="btn btn-primary">TRY AGAIN</button>
+        </div>
+
+        <!-- 4x4 Static Background Grid -->
+        <div class="grid-background">
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        </div>
+
+        <!-- Dynamic Tile Container -->
+        <div id="tile-container" class="tile-container"></div>
+      </div>
+
+      <div style="display: flex; gap: 1rem;">
+        <button id="reset-btn" class="btn btn-secondary" aria-label="Reset Game">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right:0.5rem;"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          RESET BOARD
+        </button>
+      </div>
+    </section>
+
+    <!-- Controls Section -->
+    <section id="controls" class="controls-section reveal">
+      <h2 class="arcade-font" style="font-size: 1.2rem; color: var(--accent-gold);">CONTROLS & HOW TO PLAY</h2>
+      <div class="controls-grid">
+        <div class="control-card">
+          <div class="control-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 4l-8 8h6v8h4v-8h6z"/></svg>
+          </div>
+          <div class="control-text">
+            <h4>Arrow Keys & WASD</h4>
+            <p>Use keyboard keys to slide all tiles in four directions.</p>
+          </div>
+        </div>
+        <div class="control-card">
+          <div class="control-icon">
+            <svg viewBox="0 0 24 24"><path d="M13 1.07V4.07C16.96 4.58 20 7.94 20 12C20 16.06 16.96 19.42 13 19.93V22.93C18.62 22.4 23 17.7 23 12C23 6.3 18.62 1.6 13 1.07M4 15H1V9H4L9 4V20L4 15Z"/></svg>
+          </div>
+          <div class="control-text">
+            <h4>Touch Gestures</h4>
+            <p>Swipe in any direction on mobile or tablet touchscreens.</p>
+          </div>
+        </div>
+        <div class="control-card">
+          <div class="control-icon">
+            <svg viewBox="0 0 24 24"><path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M11 8H9V10H11V8M15 8H13V10H15V8M11 12H9V14H11V12M15 12H13V14H15V12M11 16H9V18H11V16M15 16H13V18H15V16Z"/></svg>
+          </div>
+          <div class="control-text">
+            <h4>Merge Mechanics</h4>
+            <p>When two tiles with the same number touch, they merge into one!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Showcase / Gallery Section -->
+    <section id="about" class="showcase-section reveal">
+      <div class="section-header">
+        <h2 class="section-title">THE RETRO GALLERY</h2>
+        <p class="section-desc">A tribute to classic gaming cabinets, early pixel graphics, and tactical block puzzles.</p>
+      </div>
+
+      <div class="gallery-grid">
+        <div class="gallery-card">
+          <img class="gallery-img" src="https://upload.wikimedia.org/wikipedia/commons/2/2e/Tapper_arcade_cabinet_-_Bally_Midway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled" alt="Tapper arcade cabinet Bally Midway" loading="lazy" decoding="async">
+          <div class="gallery-info">
+            <h3 class="arcade-font" style="color: var(--accent-coral);">ARCADE CABINETS</h3>
+            <p>Relive the thrill of quarter-munching arcade machines with dark cabinets and glowingCRT screens.</p>
+          </div>
+        </div>
+
+        <div class="gallery-card">
+          <img class="gallery-img" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Urizen_onebit_tileset_v2d0.png/1280px-Urizen_onebit_tileset_v2d0.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" alt="Pixel art game tiles" loading="lazy" decoding="async">
+          <div class="gallery-info">
+            <h3 class="arcade-font" style="color: var(--accent-gold);">PIXEL ART ERA</h3>
+            <p>Simple 1-bit and 8-bit tile graphics paved the modern foundation for grid-based puzzle mechanics.</p>
+          </div>
+        </div>
+
+        <div class="gallery-card">
+          <img class="gallery-img" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Domino_--_2021_--_6759.jpg/1280px-Domino_--_2021_--_6759.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" alt="Close-up of numeric tiles on a game board" loading="lazy" decoding="async">
+          <div class="gallery-info">
+            <h3 class="arcade-font" style="color: var(--accent-coral);">NUMBER TACTICS</h3>
+            <p>From dominoes to sliding blocks, matching numbers remains one of the most addictive game concepts.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-col">
+        <h4 class="arcade-font">2048 CLASSIC</h4>
+        <p>A sleek, dark retro arcade homage to the world-famous sliding tile puzzle game created with pure web standards.</p>
+      </div>
+      <div class="footer-col">
+        <h4 class="arcade-font">NAVIGATION</h4>
+        <a href="#hero">Back to Top</a>
+        <a href="#board">Play Game</a>
+        <a href="#controls">Controls Guide</a>
+      </div>
+      <div class="footer-col">
+        <h4 class="arcade-font">COMMUNITY</h4>
+        <a href="#" onclick="alert('Demo link!'); return false;">Source Code</a>
+        <a href="#" onclick="alert('Demo link!'); return false;">Mobile App Stores</a>
+        <a href="#" onclick="alert('Demo link!'); return false;">High Score Leaderboards</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>&copy; 2048 Classic Game. Built for web browser entertainment.</div>
+      <div>Photos: Wikimedia Commons and Openverse</div>
+    </div>
+  </footer>
+
+  <!-- Game Logic & Animations JavaScript -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Game State
+      const SIZE = 4;
+      let grid = [];
+      let score = 0;
+      let bestScore = parseInt(localStorage.getItem('2048_best') || '0', 10);
+      let moves = 0;
+      let isGameOver = false;
+
+      // DOM Elements
+      const tileContainer = document.getElementById('tile-container');
+      const scoreVal = document.getElementById('score-val');
+      const bestVal = document.getElementById('best-val');
+      const movesVal = document.getElementById('moves-val');
+      const resetBtn = document.getElementById('reset-btn');
+      const gameOverlay = document.getElementById('game-overlay');
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlayBtn = document.getElementById('overlay-btn');
+      const boardContainer = document.getElementById('board-container');
+
+      bestVal.textContent = bestScore;
+
+      // Initialize Grid
+      function initGame() {
+        grid = Array(SIZE).fill(null).map(() => Array(SIZE).fill(0));
+        score = 0;
+        moves = 0;
+        isGameOver = false;
+        updateStats();
+        gameOverlay.classList.remove('active');
+        addRandomTile();
+        addRandomTile();
+        renderBoard();
+      }
+
+      // Add Random Tile (2 or 4)
+      function addRandomTile() {
+        const emptyCells = [];
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (grid[r][c] === 0) emptyCells.push({ r, c });
+          }
+        }
+        if (emptyCells.length > 0) {
+          const { r, c } = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+          grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+        }
+      }
+
+      // Render Board Tiles
+      function renderBoard() {
+        tileContainer.innerHTML = '';
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const val = grid[r][c];
+            if (val !== 0) {
+              const tile = document.createElement('div');
+              const tileClass = val <= 2048 ? `tile-${val}` : 'tile-super';
+              tile.className = `tile ${tileClass}`;
+              tile.textContent = val;
+              
+              // Calculate Position Percentage
+              const topPercent = r * 25;
+              const leftPercent = c * 25;
+              tile.style.top = `calc(${topPercent}% + ${r * 3}px)`;
+              tile.style.left = `calc(${leftPercent}% + ${c * 3}px)`;
+
+              tileContainer.appendChild(tile);
+            }
+          }
+        }
+      }
+
+      // Move Logic (Slide & Merge)
+      function slide(row) {
+        let arr = row.filter(val => val !== 0);
+        let mergedScore = 0;
+        for (let i = 0; i < arr.length - 1; i++) {
+          if (arr[i] === arr[i + 1]) {
+            arr[i] *= 2;
+            mergedScore += arr[i];
+            arr[i + 1] = 0;
+          }
+        }
+        arr = arr.filter(val => val !== 0);
+        while (arr.length < SIZE) arr.push(0);
+        return { row: arr, scoreGain: mergedScore };
+      }
+
+      function rotateGrid(matrix) {
+        return matrix[0].map((_, colIndex) => matrix.map(row => row[colIndex]).reverse());
+      }
+
+      function move(direction) {
+        if (isGameOver) return;
+
+        let rotatedGrid = JSON.parse(JSON.stringify(grid));
+        let rotations = 0;
+
+        if (direction === 'LEFT') rotations = 0;
+        else if (direction === 'DOWN') rotations = 1;
+        else if (direction === 'RIGHT') rotations = 2;
+        else if (direction === 'UP') rotations = 3;
+
+        for (let i = 0; i < rotations; i++) {
+          rotatedGrid = rotateGrid(rotatedGrid);
+        }
+
+        let moved = false;
+        let totalScoreGain = 0;
+
+        for (let r = 0; r < SIZE; r++) {
+          const res = slide(rotatedGrid[r]);
+          if (JSON.stringify(rotatedGrid[r]) !== JSON.stringify(res.row)) {
+            moved = true;
+          }
+          rotatedGrid[r] = res.row;
+          totalScoreGain += res.scoreGain;
+        }
+
+        // Rotate back
+        for (let i = 0; i < (4 - rotations) % 4; i++) {
+          rotatedGrid = rotateGrid(rotatedGrid);
+        }
+
+        if (moved) {
+          grid = rotatedGrid;
+          score += totalScoreGain;
+          moves++;
+          if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem('2048_best', bestScore);
+          }
+          addRandomTile();
+          updateStats();
+          renderBoard();
+          checkGameOver();
+        }
+      }
+
+      function updateStats() {
+        scoreVal.textContent = score;
+        bestVal.textContent = bestScore;
+        movesVal.textContent = moves;
+      }
+
+      function checkGameOver() {
+        // Check for 2048 win state
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (grid[r][c] === 2048 && !boardContainer.dataset.won) {
+              boardContainer.dataset.won = 'true';
+              overlayTitle.textContent = 'YOU WIN!';
+              gameOverlay.classList.add('active');
+              return;
+            }
+          }
+        }
+
+        // Check for empty cells
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (grid[r][c] === 0) return;
+          }
+        }
+
+        // Check for adjacent merges
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (c < SIZE - 1 && grid[r][c] === grid[r][c + 1]) return;
+            if (r < SIZE - 1 && grid[r][c] === grid[r + 1][c]) return;
+          }
+        }
+
+        // Game Over Trigger
+        isGameOver = true;
+        overlayTitle.textContent = 'GAME OVER';
+        gameOverlay.classList.add('active');
+      }
+
+      // Controls Event Listeners
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); move('UP'); }
+        else if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); move('DOWN'); }
+        else if (['ArrowLeft', 'KeyA'].includes(e.code)) { e.preventDefault(); move('LEFT'); }
+        else if (['ArrowRight', 'KeyD'].includes(e.code)) { e.preventDefault(); move('RIGHT'); }
+      });
+
+      // Touch Controls (Swipe)
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      boardContainer.addEventListener('touchstart', (e) => {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      boardContainer.addEventListener('touchend', (e) => {
+        if (!touchStartX || !touchStartY) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        const absDx = Math.abs(dx);
+        const absDy = Math.abs(dy);
+
+        if (Math.max(absDx, absDy) > 30) {
+          if (absDx > absDy) {
+            move(dx > 0 ? 'RIGHT' : 'LEFT');
+          } else {
+            move(dy > 0 ? 'DOWN' : 'UP');
+          }
+        }
+        touchStartX = 0;
+        touchStartY = 0;
+      }, { passive: true });
+
+      // Buttons
+      resetBtn.addEventListener('click', () => {
+        delete boardContainer.dataset.won;
+        initGame();
+      });
+      overlayBtn.addEventListener('click', () => {
+        delete boardContainer.dataset.won;
+        initGame();
+      });
+
+      // Scroll Reveal Observer
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('active');
+          }
+        });
+      }, { threshold: 0.1 });
+
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      // Start Game
+      initGame();
+    });
+  </script>
+</body>
+</html>
