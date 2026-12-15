@@ -864,6 +864,8 @@ html[lang="en"] body.dr-open header, html[lang="en"] body.dr-open #glyphs, html[
       <label class="toggle"><input type="checkbox" id="showSteps"><span data-t="showSteps"></span></label>
       <label class="toggle"><input type="checkbox" id="glyphsChat"><span data-t="glyphsChat"></span></label>
       <label class="toggle"><input type="checkbox" id="fastOnly"><span data-t="fastOnly"></span></label>
+      <span class="lang-label" id="maxOpenLbl"></span>
+      <div class="seg" role="group" id="maxOpenSeg"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button></div>
       <span class="lang-label" data-t="camVoice"></span>
       <div class="seg" role="group" id="camVoiceSeg">
         <button type="button" id="cv-gb" data-t="cvGb"></button>
@@ -2166,6 +2168,7 @@ function applyControl(row) {
     settings = row.data || {};
     if ((settings.lang === "he" || settings.lang === "en") && settings.lang !== lang) setLang(settings.lang, false);
     if (typeof paintCamVoice === "function") paintCamVoice();
+    if (typeof paintMaxOpen === "function") paintMaxOpen();
     if (typeof paintFastOnly === "function") paintFastOnly();
   }
   if (row.id === "step") step = row.data || {};
@@ -2274,7 +2277,7 @@ function iconBtn(cls, svg, label, fn, pressed) {
 }
 /* Open and closed chats (2026-12-15): at most MAX_OPEN Claude chats are open (the Mac line runs them in parallel). A closed
    chat keeps its messages and its Claude memory, and opening it again asks to close another one when all are taken. */
-const MAX_OPEN = 3;
+const maxOpen = () => Math.min(3, Math.max(1, parseInt(settings.max_open, 10) || 3));   // settings sheet: 1, 2 or 3
 const RT = (he, en) => (lang === "en" ? en : he);
 const isClaudeConv = (cv) => cv && convKind(cv.id) === "claude";
 const openChats = (except) => convs.filter((c) => isClaudeConv(c) && !c.closed && c.id !== except);
@@ -2285,11 +2288,12 @@ async function setClosed(cv, closed) {
 }
 function ensureRoom(except) {
   const open = openChats(except);
-  if (open.length < MAX_OPEN) return Promise.resolve(true);
+  if (open.length < maxOpen()) return Promise.resolve(true);
   return new Promise((done) => {
     const d = el("div", "roomdlg"), box = el("div");
-    box.append(el("p", null, RT("כבר יש " + MAX_OPEN + " שיחות פתוחות. איזו לסגור? (היא תישמר, ואפשר לפתוח אותה שוב מתי שתרצה)",
-      "You already have " + MAX_OPEN + " open chats. Which one should close? (It is kept and you can open it again any time)")));
+    const n = maxOpen();
+    box.append(el("p", null, RT((n === 1 ? "כבר יש שיחה פתוחה. לסגור אותה?" : "כבר יש " + n + " שיחות פתוחות. איזו לסגור?") + " (היא תישמר, ואפשר לפתוח אותה שוב מתי שתרצה)",
+      (n === 1 ? "A chat is already open. Close it?" : "You already have " + n + " open chats. Which one should close?") + " (It is kept and you can open it again any time)")));
     open.forEach((cv) => {
       const b = el("button", null, "✕  " + (cv.title || t("untitled"))); b.type = "button";
       b.onclick = async () => { d.remove(); done(await setClosed(cv, true)); };
@@ -3009,6 +3013,17 @@ $("camClaude").onclick = () => {
 $("camForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("camText").value.trim(); $("camText").value = ""; camStopRec(); camAsk(v, "auto"); });
 /* camera voice accent (settings sheet): settings.cam_voice gb | us, used by cam.py */
 function paintCamVoice() { const v = settings.cam_voice === "us" ? "us" : "gb"; $("cv-gb").setAttribute("aria-pressed", String(v === "gb")); $("cv-us").setAttribute("aria-pressed", String(v === "us")); }
+/* how many Claude chats may be open at once (the Mac line runs that many in parallel); lowering it closes the oldest */
+function paintMaxOpen() {
+  $("maxOpenLbl").textContent = RT("שיחות פתוחות בבת אחת", "Open chats at once");
+  $("maxOpenSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.n === maxOpen())));
+}
+$("maxOpenSeg").querySelectorAll("button").forEach((b) => { b.onclick = async () => {
+  await saveSettings({ max_open: +b.dataset.n }); paintMaxOpen();
+  const open = openChats().sort((x, y) => (x.id === viewConv ? -1 : y.id === viewConv ? 1 : String(y.created_at).localeCompare(String(x.created_at))));
+  for (const cv of open.slice(maxOpen())) await setClosed(cv, true);
+  renderConvs();
+}; });
 $("cv-gb").onclick = () => { saveSettings({ cam_voice: "gb" }); paintCamVoice(); };
 $("cv-us").onclick = () => { saveSettings({ cam_voice: "us" }); paintCamVoice(); };
 /* Claude never answers in the camera / voice mode: settings.fast_only, read by cam.py */
