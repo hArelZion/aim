@@ -206,6 +206,13 @@ header { flex: none; background: var(--bg); border-bottom: 1px solid var(--line)
 .convdel { flex: none; width: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
 .convdel:hover { color: #d33; border-color: #d33; }
 .convdel svg { width: 18px; height: 18px; }
+.convsec { margin: 16px 2px 6px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.convrow.closed .conv { opacity: .6; }
+.roomdlg { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 20px; }
+.roomdlg > div { background: var(--bg); color: inherit; border: 1px solid var(--line); border-radius: 18px; padding: 18px; width: min(380px, 100%); display: grid; gap: 8px; }
+.roomdlg p { margin: 0 0 6px; line-height: 1.45; }
+.roomdlg button { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: inherit; text-align: start; font: inherit; cursor: pointer; }
+.roomdlg button.cancel { text-align: center; color: var(--muted); }
 .conv b { font-weight: 600; font-size: .95rem; }
 .conv span { font-size: .78rem; color: var(--muted); }
 .sheet h2 { margin: 0; font-size: .9rem; font-weight: 600; }
@@ -1290,6 +1297,7 @@ function switchModel() {
 $("modelBtn").onclick = switchModel;
 const saveCurrent = () => sb.from("control").upsert({ id: CUR_ROW, data: { conv: curByModel.claude, gpt: curByModel.gpt, gemini: curByModel.gemini, team: curByModel.team, changed: model, at: Date.now() }, updated_at: new Date().toISOString() });
 async function makeConv(title) {
+  if (model === "claude" && !(await ensureRoom())) return null;
   const id = { claude: "c", gpt: "g", gemini: "m", team: "t" }[model] + (STAGE ? "s" : "") + Date.now();
   const ins = await sb.from("conversations").insert({ id, title, project: curS().project || null });
   if (ins.error) { showErr(t("sendErr")); return null; }
@@ -2256,6 +2264,7 @@ let pins = [];   // control row "pins": pinned conversations, shown first
 const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 4 4H6l4-4zM12 14v7"/></svg>';
 const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 function iconBtn(cls, svg, label, fn, pressed) {
   const b = document.createElement("button"); b.type = "button"; b.className = cls; b.innerHTML = svg; b.setAttribute("aria-label", label); b.title = label;
@@ -2263,7 +2272,48 @@ function iconBtn(cls, svg, label, fn, pressed) {
   b.onclick = (e) => { e.stopPropagation(); fn(); };
   return b;
 }
-const openConv = (id) => { viewConv = id; $("convSheet").hidden = true; $("navSheet").hidden = true; navOpen = null; closeDrawer(); $("convBtn").setAttribute("aria-expanded", "false"); $("convSearch").value = ""; loadMessages(); renderConvs(); };
+/* Open and closed chats (2026-12-15): at most MAX_OPEN Claude chats are open (the Mac line runs them in parallel). A closed
+   chat keeps its messages and its Claude memory, and opening it again asks to close another one when all are taken. */
+const MAX_OPEN = 3;
+const RT = (he, en) => (lang === "en" ? en : he);
+const isClaudeConv = (cv) => cv && convKind(cv.id) === "claude";
+const openChats = (except) => convs.filter((c) => isClaudeConv(c) && !c.closed && c.id !== except);
+async function setClosed(cv, closed) {
+  const r = await sb.from("conversations").update({ closed }).eq("id", cv.id);
+  if (r.error) { showErr(t("sendErr")); return false; }
+  cv.closed = closed; return true;
+}
+function ensureRoom(except) {
+  const open = openChats(except);
+  if (open.length < MAX_OPEN) return Promise.resolve(true);
+  return new Promise((done) => {
+    const d = el("div", "roomdlg"), box = el("div");
+    box.append(el("p", null, RT("כבר יש " + MAX_OPEN + " שיחות פתוחות. איזו לסגור? (היא תישמר, ואפשר לפתוח אותה שוב מתי שתרצה)",
+      "You already have " + MAX_OPEN + " open chats. Which one should close? (It is kept and you can open it again any time)")));
+    open.forEach((cv) => {
+      const b = el("button", null, "✕  " + (cv.title || t("untitled"))); b.type = "button";
+      b.onclick = async () => { d.remove(); done(await setClosed(cv, true)); };
+      box.append(b);
+    });
+    const c = el("button", "cancel", RT("ביטול", "Cancel")); c.type = "button";
+    c.onclick = () => { d.remove(); done(false); };
+    box.append(c); d.append(box); d.onclick = (e) => { if (e.target === d) c.onclick(); };
+    document.body.append(d);
+  });
+}
+async function closeConv(cv) {
+  if (!(await setClosed(cv, true))) return;
+  if (viewConv === cv.id) { viewConv = null; loadMessages(); }
+  renderConvs();
+}
+async function openConv(id) {
+  const cv = convs.find((c) => c.id === id);
+  if (isClaudeConv(cv) && cv.closed) {
+    if (!(await ensureRoom(id)) || !(await setClosed(cv, false))) return;
+  }
+  openConvNow(id);
+}
+const openConvNow = (id) => { viewConv = id; $("convSheet").hidden = true; $("navSheet").hidden = true; navOpen = null; closeDrawer(); $("convBtn").setAttribute("aria-expanded", "false"); $("convSearch").value = ""; loadMessages(); renderConvs(); };
 function renderConvs() {
   renderDrawer();
   const list = $("convList"); list.replaceChildren();
@@ -2271,15 +2321,20 @@ function renderConvs() {
   if ($("convSearch").value.trim().length >= 2) { renderHits(); return; }
   const mine = convs.filter((cv) => convKind(cv.id) === model);
   mine.sort((a, b) => (pins.includes(b.id) ? 1 : 0) - (pins.includes(a.id) ? 1 : 0));   // stable: pinned first, then newest
-  mine.forEach((cv) => {
+  const shut = mine.filter((cv) => isClaudeConv(cv) && cv.closed);
+  const live = mine.filter((cv) => !shut.includes(cv));
+  [...live, ...shut].forEach((cv, i) => {
+    if (i === live.length && shut.length) list.append(el("div", "convsec", RT("שיחות סגורות", "Closed chats") + " · " + shut.length));
     const pinned = pins.includes(cv.id);
     const b = document.createElement("button"); b.type = "button"; b.className = "conv";
     b.setAttribute("aria-current", String(cv.id === viewConv));
     const when = new Date(cv.created_at).toLocaleDateString(t("locale"), { day: "numeric", month: "numeric", year: "2-digit" });
     b.append(el("b", null, (pinned ? "📌 " : "") + (cv.title || t("untitled"))), el("span", null, [when, cv.project, cv.id === currentConv ? t("currentTag") : ""].filter(Boolean).join(" · ")));
     b.onclick = () => openConv(cv.id);
-    const row = el("div", "convrow");
-    row.append(b,
+    const row = el("div", "convrow" + (cv.closed ? " closed" : ""));
+    if (isClaudeConv(cv) && !cv.closed) row.append(b, iconBtn("convbtn", ICON_X, RT("סגירת השיחה", "Close chat"), () => closeConv(cv)));
+    else row.append(b);
+    row.append(
       iconBtn("convbtn", ICON_PIN, pinned ? t("unpin") : t("pin"), () => togglePin(cv.id), pinned),
       iconBtn("convbtn", ICON_EDIT, t("rename"), () => renameConv(cv)),
       iconBtn("convbtn", ICON_SHARE, t("share"), () => shareConv(cv)),
