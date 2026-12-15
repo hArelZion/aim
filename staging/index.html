@@ -2430,7 +2430,8 @@ async function openConv(id) {
   }
   openConvNow(id);
 }
-const openConvNow = (id) => { viewConv = id; $("convSheet").hidden = true; $("navSheet").hidden = true; navOpen = null; closeDrawer(); $("convBtn").setAttribute("aria-expanded", "false"); $("convSearch").value = ""; loadMessages(); renderConvs(); };
+// an opened chat becomes the chat you write in (like the Claude app): every chat has its own Claude session on the Mac
+const openConvNow = (id) => { if (convKind(id) === model && currentConv !== id) { curByModel[model] = id; currentConv = id; saveCurrent(); } viewConv = id; $("convSheet").hidden = true; $("navSheet").hidden = true; navOpen = null; closeDrawer(); $("convBtn").setAttribute("aria-expanded", "false"); $("convSearch").value = ""; loadMessages(); renderConvs(); };
 function renderConvs() {
   renderDrawer();
   const list = $("convList"); list.replaceChildren();
