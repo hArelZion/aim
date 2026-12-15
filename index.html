@@ -2267,6 +2267,7 @@ let pins = [];   // control row "pins": pinned conversations, shown first
 const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 4 4H6l4-4zM12 14v7"/></svg>';
 const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+const ICON_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>';
 const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 function iconBtn(cls, svg, label, fn, pressed) {
@@ -2310,6 +2311,10 @@ async function closeConv(cv) {
   if (viewConv === cv.id) { viewConv = null; loadMessages(); }
   renderConvs();
 }
+// choose exactly which chats are open: ↺ opens a closed chat without leaving the list (asks which to close when full)
+async function reopenConv(cv) {
+  if ((await ensureRoom(cv.id)) && (await setClosed(cv, false))) renderConvs();
+}
 async function openConv(id) {
   const cv = convs.find((c) => c.id === id);
   if (isClaudeConv(cv) && cv.closed) {
@@ -2317,7 +2322,8 @@ async function openConv(id) {
   }
   openConvNow(id);
 }
-const openConvNow = (id) => { viewConv = id; $("convSheet").hidden = true; $("navSheet").hidden = true; navOpen = null; closeDrawer(); $("convBtn").setAttribute("aria-expanded", "false"); $("convSearch").value = ""; loadMessages(); renderConvs(); };
+// an opened chat becomes the chat you write in (like the Claude app): every chat has its own Claude session on the Mac
+const openConvNow = (id) => { if (convKind(id) === model && currentConv !== id) { curByModel[model] = id; currentConv = id; saveCurrent(); } viewConv = id; $("convSheet").hidden = true; $("navSheet").hidden = true; navOpen = null; closeDrawer(); $("convBtn").setAttribute("aria-expanded", "false"); $("convSearch").value = ""; loadMessages(); renderConvs(); };
 function renderConvs() {
   renderDrawer();
   const list = $("convList"); list.replaceChildren();
@@ -2337,6 +2343,7 @@ function renderConvs() {
     b.onclick = () => openConv(cv.id);
     const row = el("div", "convrow" + (cv.closed ? " closed" : ""));
     if (isClaudeConv(cv) && !cv.closed) row.append(b, iconBtn("convbtn", ICON_X, RT("סגירת השיחה", "Close chat"), () => closeConv(cv)));
+    else if (isClaudeConv(cv)) row.append(b, iconBtn("convbtn", ICON_OPEN, RT("פתיחת השיחה", "Open chat"), () => reopenConv(cv)));
     else row.append(b);
     row.append(
       iconBtn("convbtn", ICON_PIN, pinned ? t("unpin") : t("pin"), () => togglePin(cv.id), pinned),
