@@ -420,7 +420,7 @@ function renderDetail(id) {
     <p class="dabout">${esc(a.about)}</p>
     ${rows ? `<div class="group"><h3>קישורים</h3><div class="links">${rows}</div></div>` : ""}
     ${a.steps ? `<div class="group"><h3>${esc(a.stepsTitle || "איך משתמשים")}</h3><ol class="steps">${a.steps.map((s) => `<li><span>${s}</span></li>`).join("")}</ol></div>` : ""}
-    <footer class="foot">AIM · כל האפליקציות</footer>`;
+    <footer class="foot">AIM Links</footer>`;
   mountArt(d.querySelector(".dhero"), a.art);
   $("back").onclick = () => { if (history.state && history.state.fromHome) history.back(); else location.hash = ""; };
   d.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copy(b.dataset.copy));
@@ -430,8 +430,8 @@ function route() {
   const id = location.hash.slice(1);
   const show = APPS[id];
   $("home").hidden = !!show; $("detail").hidden = !show;
-  if (show) { renderDetail(id); scrollTo(0, 0); document.title = APPS[id].name + " · AIM"; }
-  else { $("detail").innerHTML = ""; document.title = "AIM · כל האפליקציות"; for (const it of live) if (!it.w) sizeItem(it); }
+  if (show) { renderDetail(id); scrollTo(0, 0); document.title = APPS[id].name + " · AIM Links"; }
+  else { $("detail").innerHTML = ""; document.title = "AIM Links"; for (const it of live) if (!it.w) sizeItem(it); }
 }
 let toastT = 0;
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 1600); }
