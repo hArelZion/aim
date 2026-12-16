@@ -87,7 +87,7 @@ header.bar { position: relative; flex: none; display: flex; align-items: center;
 .fcount { font-size: .78rem; color: var(--muted); min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* editor */
-main#edwrap { flex: 1; min-height: 0; position: relative; border-top: 1px solid var(--line); background: var(--ed-bg); }
+main#edwrap { direction: ltr; flex: 1; min-height: 0; position: relative; border-top: 1px solid var(--line); background: var(--ed-bg); }
 #editor { position: absolute; inset: 0; }
 .emptyed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; color: var(--muted); }
 .emptyed b { color: var(--ink); font-size: 1.2rem; font-weight: 500; }
@@ -302,3 +302,6 @@ main#edwrap { flex: 1; min-height: 0; position: relative; border-top: 1px solid 
 
 @media (prefers-reduced-motion: reduce) { .tspark svg, .shimmer { animation-duration: 4s; } }
 .CodeMirror-scrollbar-filler, .CodeMirror-gutter-filler { background: var(--ed-bg); }
+/* iPhone: the line-number strip must never slide sideways with the code */
+.CodeMirror-wrap .CodeMirror-scroll { overflow-x: hidden !important; touch-action: pan-y; }
+.CodeMirror-gutters { z-index: 4; }

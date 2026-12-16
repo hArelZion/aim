@@ -194,7 +194,7 @@ const activeFile = () => P && fileOf(P.active);
 
 /* ---------- the editor ---------- */
 const cm = CodeMirror($("editor"), {
-  value: "", lineNumbers: true, indentUnit: 2, tabSize: 2, indentWithTabs: false, lineWrapping: LS.get("wrap", false),
+  value: "", lineNumbers: true, indentUnit: 2, tabSize: 2, indentWithTabs: false, lineWrapping: LS.get("wrap2", true),   // wrapped lines by default: on iPhone the number strip slid sideways with the code
   matchBrackets: true, autoCloseBrackets: true, autoCloseTags: true, styleActiveLine: true, inputStyle: "contenteditable",
   spellcheck: false, autocorrect: false, autocapitalize: false, direction: "ltr", viewportMargin: 30,
   extraKeys: {
@@ -552,7 +552,7 @@ $("moreMenu").addEventListener("click", async (e) => {
   else if (act === "goto") {
     const n = parseInt(await ask(`מעבר לשורה (1–${cm.lineCount()}):`, "", "מעבר") || "", 10);
     if (n >= 1) { const l = Math.min(n, cm.lineCount()) - 1; revealLine(l); flashLines(P.active, l, l); cm.focus(); }
-  } else if (act === "wrap") { const w = !cm.getOption("lineWrapping"); cm.setOption("lineWrapping", w); LS.set("wrap", w); }
+  } else if (act === "wrap") { const w = !cm.getOption("lineWrapping"); cm.setOption("lineWrapping", w); LS.set("wrap2", w); }
   else if (act === "format") {
     const f = activeFile(); if (!f || f.data) return;
     if (extOf(f.name) === "py") { toast("בפייתון ההזחה היא חלק מהקוד — לא משנים אותה אוטומטית"); return; }
@@ -1407,5 +1407,10 @@ $("acctBtn").onclick = async () => {
   let p = list.find((x) => x.id === LS.get("last", "")) || list.sort((a, b) => b.updated - a.updated)[0];
   if (!p) { p = newProjectObj(await sampleProject()); try { await DB.put(p); } catch (e) {} }
   await openProject(p);
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    const had = !!navigator.serviceWorker.controller;
+    // a new version took over: save and reload once, so the fix shows at once
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !aiBusy) saveNow().then(() => location.reload()); });
+    navigator.serviceWorker.register("sw.js").then((r) => r.update()).catch(() => {});
+  }
 })();
