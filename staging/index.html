@@ -4012,6 +4012,38 @@ setInterval(() => { if (!document.hidden) pingPresence(); }, 20000);
 document.addEventListener("visibilitychange", pingPresence);
 window.addEventListener("pagehide", pingPresence);
 
+/* ---------- new version check (2026-12-16) ----------
+   GitHub Pages lets the phone keep the page up to 10 minutes, so a publish showed late or not at all. When the app
+   opens or comes back to the screen it asks the server (bypassing the cache) for the page; if the page's own script
+   or style is no longer in it, a newer version is out and the app reloads once, but only when nothing would be lost:
+   the composer is empty, no photo is picked, no sheet, camera, voice, screen, picture or menu is open. */
+(function freshVersion() {
+  const own = [...document.querySelectorAll("script:not([src]), style")].map((n) => n.textContent.trim()).filter((t) => t.length > 200);
+  if (!own.length) return;
+  let busy = false, last = 0;
+  const open = () => !!document.querySelector("#screenView:not([hidden]), #sview:not([hidden]), #camView:not([hidden]), .sheet:not([hidden]), .lightbox:not([hidden]), .rnScrim, .roomdlg, dialog[open]")
+    || document.body.classList.contains("dr-open");
+  const idle = () => document.visibilityState === "visible" && !(ta && ta.value.trim()) && !(picked && picked.length) && !open();
+  const check = async () => {
+    if (busy || Date.now() - last < 30000) return;
+    busy = true; last = Date.now();
+    try {
+      const r = await fetch(location.href.split("#")[0], { cache: "no-cache", credentials: "same-origin" });
+      if (!r.ok) return;
+      const html = await r.text();
+      if (html.length < 10000 || own.every((t) => html.includes(t))) return;   // same version (or a broken answer)
+      const k = "aimFreshReload", prev = +(sessionStorage.getItem(k) || 0);
+      if (Date.now() - prev < 120000) return;   // never loop
+      if (!idle()) { last = 0; return; }        // try again next time, when nothing is in progress
+      sessionStorage.setItem(k, String(Date.now()));
+      location.reload();
+    } catch (_) { /* offline: keep the running version */ }
+    finally { busy = false; }
+  };
+  setTimeout(check, 4000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(check, 800); });
+})();
+
 // Liquid Glass: the chat runs under the top bar and the composer; keep its padding equal to their heights
 (() => {
   const hdr = document.querySelector("header"), ftr = document.querySelector("footer"), root = document.body;
