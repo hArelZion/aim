@@ -552,8 +552,6 @@ html, body { overflow-x: hidden; max-width: 100%; }
    The body is pinned to the visible area, which shrinks when the keyboard opens (--app-h / top from visualViewport). */
 html { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100dvh); overscroll-behavior: none; }
-/* keyboard open: no home-bar padding under the composer (the keyboard covers that area) */
-html.kbopen body { padding-bottom: 0; }
 main { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 main { overflow-x: hidden; touch-action: pan-y; overscroll-behavior-x: none; }
 .thread > *, .tail > * { min-width: 0; max-width: 100%; }
@@ -3247,36 +3245,14 @@ const MAX_PICS = 10;
   /* the keyboard (Android especially) shrinks the screen: a chat that was at the bottom stays at the bottom */
   const sc = $("scroller"); let stuck = true;
   sc.addEventListener("scroll", () => { stuck = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140; }, { passive: true });
-  /* iPhone keyboard (2026-12-16): iOS pans the page when a field gets focus and reports the new size late while the
-     keyboard closes, so following vv.offsetTop pushed the header down (an empty gap at the top) and the safe-area
-     padding left a dead strip above the keyboard. Now the page is scrolled back to the top, the body follows the
-     offset only while the keyboard is open, and the moment the keyboard starts closing the layout snaps to full
-     height (the keyboard slides away over it). */
-  const root = document.documentElement;
-  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(button|checkbox|radio|range|file|submit|color)$/.test(a.type)) || a.isContentEditable); };
   const set = () => {
     const was = stuck;
-    const kb = typing() && vv.height < window.innerHeight - 80;
-    if (!kb && window.scrollY) window.scrollTo(0, 0);   // never undo iOS's own lift while the keyboard opens
-    root.classList.toggle("kbopen", kb);
-    root.style.setProperty("--app-h", (kb ? vv.height : Math.max(vv.height, window.innerHeight)) + "px");
-    document.body.style.top = (kb ? Math.max(0, vv.offsetTop) : 0) + "px";
+    document.documentElement.style.setProperty("--app-h", vv.height + "px"); document.body.style.top = vv.offsetTop + "px";
     const h = vv.height, grew = h !== lastH; lastH = h;
     if (was && grew && !userScrolling()) requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; stuck = true; });
   };
   let lastH = 0;
   vv.addEventListener("resize", set); vv.addEventListener("scroll", set); set();
-  /* while the keyboard slides, follow the viewport every frame (iOS sends its resize late), so the composer rides on
-     the keyboard instead of dropping and jumping back */
-  let follow = 0;
-  const track = () => { const end = performance.now() + 700; cancelAnimationFrame(follow);
-    const step = () => { set(); if (performance.now() < end) follow = requestAnimationFrame(step); }; follow = requestAnimationFrame(step); };
-  document.addEventListener("focusin", track);
-  document.addEventListener("focusout", () => {
-    root.classList.remove("kbopen"); document.body.style.top = "0px";
-    root.style.setProperty("--app-h", window.innerHeight + "px");
-    setTimeout(track, 0);
-  });
   /* turning the phone: iOS reports the new size late and leaves the page scrolled or zoomed, so measure again a few
      times after the turn and put the page back at the top */
   const turned = () => { [60, 250, 600].forEach((ms) => setTimeout(() => { window.scrollTo(0, 0); set(); }, ms)); };
