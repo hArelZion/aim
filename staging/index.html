@@ -3408,7 +3408,7 @@ const MAX_PICS = 10;
   const set = () => {
     const was = stuck;
     const kb = typing() && vv.height < window.innerHeight - 80;
-    if (window.scrollY) window.scrollTo(0, 0);
+    if (!kb && window.scrollY) window.scrollTo(0, 0);   // never undo iOS's own lift while the keyboard opens
     root.classList.toggle("kbopen", kb);
     root.style.setProperty("--app-h", (kb ? vv.height : Math.max(vv.height, window.innerHeight)) + "px");
     document.body.style.top = (kb ? Math.max(0, vv.offsetTop) : 0) + "px";
@@ -3417,11 +3417,16 @@ const MAX_PICS = 10;
   };
   let lastH = 0;
   vv.addEventListener("resize", set); vv.addEventListener("scroll", set); set();
-  document.addEventListener("focusin", () => setTimeout(set, 0));
+  /* while the keyboard slides, follow the viewport every frame (iOS sends its resize late), so the composer rides on
+     the keyboard instead of dropping and jumping back */
+  let follow = 0;
+  const track = () => { const end = performance.now() + 700; cancelAnimationFrame(follow);
+    const step = () => { set(); if (performance.now() < end) follow = requestAnimationFrame(step); }; follow = requestAnimationFrame(step); };
+  document.addEventListener("focusin", track);
   document.addEventListener("focusout", () => {
     root.classList.remove("kbopen"); document.body.style.top = "0px";
     root.style.setProperty("--app-h", window.innerHeight + "px");
-    [80, 300, 600].forEach((ms) => setTimeout(set, ms));
+    setTimeout(track, 0);
   });
   /* turning the phone: iOS reports the new size late and leaves the page scrolled or zoomed, so measure again a few
      times after the turn and put the page back at the top */
