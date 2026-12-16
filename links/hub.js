@@ -29,7 +29,7 @@ const APPS = {
     stepsTitle: "התקנה במסך הבית", steps: HOME_STEPS,
   },
   atlas: {
-    name: "Atlas", tag: "סירי חכם יותר", art: "aurora",
+    name: "Atlas", tag: "סירי חכם יותר", art: "voice",
     desc: "Atlas מחליף את סירי בעוזר חכם בהרבה. מדברים איתו בעברית או באנגלית, והוא עונה, זוכר ובונה אתרים ומשחקים שלמים, ואפשר לראות את הקוד נכתב בזמן אמת. מפעילים אותו עם ״היי סירי, Atlas״.",
     about: "סירי חדש, בעברית ובאנגלית: מדבר איתך, עונה על שאלות ובונה אתרים ומשחקים בזמן שאתה מסתכל.",
     main: B + "atlas-staging/",
@@ -252,6 +252,26 @@ const PAINTERS = {
         if (m.o) cx.arc(0, 0, m.r * .8, 0, Math.PI * 2);
         else { cx.moveTo(-m.r * .7, -m.r * .7); cx.lineTo(m.r * .7, m.r * .7); cx.moveTo(m.r * .7, -m.r * .7); cx.lineTo(-m.r * .7, m.r * .7); }
         cx.stroke(); cx.restore();
+      }
+    },
+  },
+  // Atlas: calm voice waves, muted, slowly breathing
+  voice: {
+    init(s) { s.seed = Math.random() * 100; },
+    draw(cx, w, h, t, s) {
+      const g = cx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#0b0e16"); g.addColorStop(1, "#080a10"); cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+      const mid = h * .26, cols = ["120,150,210", "140,130,200", "110,170,190"];
+      for (let k = 0; k < 3; k++) {
+        const amp = h * (.07 + .05 * Math.sin(t * .5 + k * 2.1)), freq = 1.6 + k * .45, sp = .7 + k * .25;
+        for (let pass = 0; pass < 2; pass++) {
+          cx.beginPath();
+          for (let x = 0; x <= w; x += 4) {
+            const u = x / w, env = Math.sin(Math.PI * u);
+            const y = mid + env * amp * (Math.sin(u * Math.PI * 2 * freq + t * sp + k) + .35 * noise(u * 3, k, t * .25, s.seed));
+            x ? cx.lineTo(x, y) : cx.moveTo(x, y);
+          }
+          cx.strokeStyle = `rgba(${cols[k]},${pass ? .55 : .12})`; cx.lineWidth = pass ? 1.6 : 7; cx.stroke();
+        }
       }
     },
   },
