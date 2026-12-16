@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>AIM Run</title>
+<meta name="apple-mobile-web-app-title" content="AIM Run">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#151515">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="vendor/cm.css">
+<link rel="stylesheet" href="app.css">
+<script>try { const t = localStorage.getItem("aim-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+
+<!-- ===== top bar ===== -->
+<header class="bar">
+  <button class="ib" id="projBtn" aria-label="פרויקטים"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h7"/></svg></button>
+  <button class="who" id="whoBtn" aria-label="שם הפרויקט">
+    <span class="pname" id="pname">AIM Run</span>
+    <span class="fname" id="fname"></span>
+  </button>
+  <button class="ib" id="addBtn" aria-label="הוספת קוד"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="ib ai" id="aiBtn" aria-label="ה-AI של AIM"><svg viewBox="0 0 24 24" class="sparkle"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5z"/><path d="M19 15.5c.2 1.7 1 2.5 2.7 2.7-1.7.2-2.5 1-2.7 2.7-.2-1.7-1-2.5-2.7-2.7 1.7-.2 2.5-1 2.7-2.7z"/></svg></button>
+  <button class="runb" id="runBtn" aria-label="הרצה"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>הרצה</span></button>
+  <button class="ib" id="moreBtn" aria-label="עוד"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18.5" r="1.4"/></svg></button>
+  <div class="menu" id="moreMenu" hidden>
+    <button class="mi" data-act="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>חיפוש בקוד</button>
+    <button class="mi" data-act="goto"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>מעבר לשורה</button>
+    <button class="mi" data-act="wrap"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4m0 0 2-2m-2 2 2 2M4 18h5"/></svg><span id="wrapLbl">גלישת שורות</span></button>
+    <button class="mi" data-act="format"><svg viewBox="0 0 24 24"><path d="M4 6h16M8 10h12M8 14h12M4 18h16"/></svg>יישור הזחות</button>
+    <button class="mi" data-act="newfile"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg>קובץ חדש</button>
+    <button class="mi" data-act="import"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>ייבוא קבצים</button>
+    <button class="mi" data-act="export"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>שיתוף / שמירת הפרויקט</button>
+    <button class="mi" data-act="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>הגדרות</button>
+  </div>
+</header>
+
+<!-- ===== file tabs ===== -->
+<nav class="tabs" id="tabs"></nav>
+
+<!-- ===== find bar ===== -->
+<div class="findbar" id="findBar" hidden>
+  <input id="findIn" type="search" placeholder="חיפוש…" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <span class="fcount" id="findCount"></span>
+  <button class="ib sm" id="findPrev" aria-label="הקודם"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+  <button class="ib sm" id="findNext" aria-label="הבא"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="ib sm" id="findX" aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+
+<!-- ===== editor ===== -->
+<main id="edwrap"><div id="editor"></div><div class="emptyed" id="emptyEd" hidden></div></main>
+
+<!-- ===== symbol keys above the keyboard ===== -->
+<div class="keys" id="keys" dir="ltr"></div>
+
+<!-- ===== run ===== -->
+<section class="sheet" id="runSheet" hidden>
+  <div class="sbar2">
+    <button class="ib" data-close aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <b id="runTitle">הרצה</b>
+    <span class="grow"></span>
+    <span class="rstate" id="runState"></span>
+    <button class="ib" id="runAgain" aria-label="הרצה מחדש"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
+    <button class="ib" id="runStop" aria-label="עצירה"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg></button>
+  </div>
+  <div class="rtabs" id="runTabs">
+    <button data-tab="view" aria-pressed="true">תוצאה</button>
+    <button data-tab="con" aria-pressed="false">קונסול <span class="ccount" id="conCount"></span></button>
+  </div>
+  <div class="rbody">
+    <div class="rview" id="runView"></div>
+    <div class="rcon" id="runCon" hidden>
+      <div class="conlog" id="conLog" dir="ltr"></div>
+      <div class="stdin" id="stdinBox" hidden>
+        <label for="stdinIn">קלט לתוכנית — שורה לכל <code>input()</code></label>
+        <textarea id="stdinIn" dir="ltr" rows="2" spellcheck="false" autocapitalize="off"></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== AIM AI chat ===== -->
+<section class="sheet chat" id="aiSheet" hidden>
+  <div class="sbar2">
+    <button class="ib" data-close aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <b>AIM</b><span class="sub" id="aiSub"></span>
+    <span class="grow"></span>
+    <button class="ib" id="aiNew" aria-label="שיחה חדשה"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+  </div>
+  <div class="cmain" id="aiMain"><div class="wrap thread" id="thread"></div></div>
+  <footer class="cfoot">
+    <div class="wrap">
+      <div class="ctxchip" id="ctxChip" hidden><span id="ctxTxt"></span><button id="ctxX" aria-label="הסרה">✕</button></div>
+      <div class="box">
+        <textarea id="aiIn" rows="1" placeholder="מה לעשות בקוד?" enterkeyhint="send"></textarea>
+        <span class="spacer"></span>
+        <button class="send" id="aiSend" aria-label="שליחה" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      </div>
+    </div>
+  </footer>
+</section>
+
+<!-- ===== add code ===== -->
+<section class="sheet" id="addSheet" hidden>
+  <div class="sbar2">
+    <button class="ib" data-close aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <b>הוספת קוד</b>
+    <span class="grow"></span>
+    <span class="sub" id="addFile"></span>
+  </div>
+  <div class="wrap addbody" id="addBody">
+    <div id="addForm">
+      <p class="hint">הדבק את הקוד שאתה רוצה להוסיף. ה-AI ימצא איפה הוא צריך להיכנס, ויראה לך לפני שהוא מכניס.</p>
+      <textarea class="codein" id="addCode" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// הדבק כאן את הקוד"></textarea>
+      <input class="note" id="addNote" placeholder="מה הקוד אמור לעשות? (לא חובה)">
+      <button class="primary" id="addGo"><svg viewBox="0 0 24 24" class="sparkle"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5z"/></svg>מצא את המקום הנכון</button>
+    </div>
+    <div id="addFlow" class="thread"></div>
+  </div>
+</section>
+
+<!-- ===== projects ===== -->
+<section class="sheet" id="projSheet" hidden>
+  <div class="sbar2">
+    <button class="ib" data-close aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <b>הפרויקטים שלי</b>
+  </div>
+  <div class="wrap pbody">
+    <div class="newrow">
+      <button class="primary" id="projNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>פרויקט חדש</button>
+      <button class="ghost" id="projImport"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>ייבוא</button>
+    </div>
+    <div class="plist" id="plist"></div>
+  </div>
+</section>
+
+<!-- ===== settings ===== -->
+<section class="sheet" id="setSheet" hidden>
+  <div class="sbar2">
+    <button class="ib" data-close aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <b>הגדרות</b>
+  </div>
+  <div class="wrap sbody">
+    <div class="group">
+      <div class="gh">מראה</div>
+      <div class="seg" id="themeSeg"><button data-v="">אוטומטי</button><button data-v="dark">כהה</button><button data-v="light">בהיר</button></div>
+      <div class="srow"><span>גודל הכתב בעורך</span><span class="stepper"><button id="fontMinus" aria-label="קטן יותר">−</button><b id="fontVal">14</b><button id="fontPlus" aria-label="גדול יותר">+</button></span></div>
+    </div>
+    <div class="group">
+      <div class="gh">החשבון</div>
+      <div class="srow"><span id="acctTxt">לא מחובר</span><button class="ghost sm" id="acctBtn">כניסה</button></div>
+      <p class="hint">ה-AI של AIM עובד עם אותו חשבון של אפליקציית AIM.</p>
+    </div>
+    <div class="group">
+      <div class="gh">מה רץ איפה</div>
+      <p class="hint">HTML, CSS, JavaScript ו-Python רצים בטלפון עצמו (Python נטען בפעם הראשונה, בערך 10MB). קוד בשפות אחרות ירוץ על המק — בשלב הבא.</p>
+    </div>
+    <p class="ver" id="verTxt"></p>
+  </div>
+</section>
+
+<!-- ===== sign in ===== -->
+<section class="sheet" id="signSheet" hidden>
+  <div class="sbar2">
+    <button class="ib" data-close aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <b>כניסה לחשבון AIM</b>
+  </div>
+  <form class="wrap sbody" id="signForm">
+    <p class="hint">אותו אימייל וסיסמה של אפליקציית AIM.</p>
+    <input id="signEmail" type="email" dir="ltr" placeholder="אימייל" autocomplete="username" required>
+    <input id="signPass" type="password" dir="ltr" placeholder="סיסמה" autocomplete="current-password" required>
+    <div class="err" id="signErr" hidden></div>
+    <button class="primary" type="submit" id="signGo">כניסה</button>
+  </form>
+</section>
+
+<!-- ===== small dialogs ===== -->
+<div class="dlg" id="dlg" hidden><div class="dbox" role="dialog" aria-modal="true">
+  <p id="dlgMsg"></p>
+  <input id="dlgIn" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
+  <div class="dbtns" id="dlgBtns"></div>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="fileIn" multiple hidden>
+
+<script src="vendor/cm.js"></script>
+<script src="vendor/jszip.min.js" defer></script>
+<script src="app.js"></script>
+</body>
+</html>
