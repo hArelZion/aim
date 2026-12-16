@@ -1,5 +1,5 @@
 /* AIM Run offline: the app itself is cached (works without internet, except the AI); Python is cached after its first use. */
-const V = "aimrun-1.0.1";
+const V = "aimrun-1.0.2";
 const SHELL = ["./", "index.html", "app.css", "app.js", "py-worker.js", "vendor/cm.js", "vendor/cm.css", "vendor/jszip.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "samples/snake.html"];
 const RUNTIME = "aimrun-rt";
 
