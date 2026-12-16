@@ -12,7 +12,9 @@ const HOME_STEPS = [
   "מעכשיו האפליקציה נפתחת מהאייקון, במסך מלא, כמו אפליקציה רגילה.",
 ];
 const SECTIONS = [
-  { title: "אפליקציות", apps: ["aim", "atlas", "run", "calc", "write", "jarvis", "jarvispc", "gaming"] },
+  { title: "האפליקציה הראשית", apps: ["aim"] },
+  { title: "אפליקציות", apps: ["atlas", "run", "calc", "write", "jarvis"] },
+  { title: "במחשב", apps: ["line", "jarvispc", "gaming", "server"] },
 ];
 const APPS = {
   aim: {
@@ -24,11 +26,7 @@ const APPS = {
       { k: "main", label: "הגרסה הראשית", url: B },
       { k: "stage", label: "גרסת בדיקה (staging)", url: B + "staging/", note: "כאן עולים קודם כל הדברים החדשים." },
     ],
-    stepsTitle: "התקנה וחיבור", steps: [
-      ...HOME_STEPS,
-      "<b>שרת הבית (המק):</b> הקו תמיד פתוח. פשוט כותבים ב-AIM.",
-      "<b>במחשב (Windows):</b> פותחים את Claude Code ומקלידים <code>/phone</code>. כדי לנתק: <code>/phone-off</code>.",
-    ],
+    stepsTitle: "התקנה במסך הבית", steps: HOME_STEPS,
   },
   atlas: {
     name: "Atlas", tag: "סירי חכם יותר", art: "aurora",
@@ -97,6 +95,17 @@ const APPS = {
       "מורידים את <b>Jarvis</b> ואת <b>Jarvis Do</b> ואומרים ״היי סירי, Jarvis״.",
     ],
   },
+  line: {
+    name: "קו הטלפון", tag: "Claude במחשב ↔ AIM בטלפון", art: "signal", pc: true,
+    desc: "קו הטלפון מחבר בין AIM בטלפון ל-Claude שעובד במחשב ובשרת הבית. כותבים הודעה בטלפון, Claude מתעורר, עושה את העבודה ומדווח לך בחזרה, גם כשאתה רחוק מהבית.",
+    about: "מה שמחבר בין AIM בטלפון ל-Claude במחשב. כותבים בטלפון, ו-Claude עובד במחשב ומדווח לך בחזרה.",
+    links: [{ k: "main", label: "פותחים את AIM בטלפון", url: B }],
+    stepsTitle: "איך מתחברים", steps: [
+      "<b>במק (שרת הבית):</b> הקו תמיד פתוח. פשוט כותבים ב-AIM.",
+      "<b>במחשב (Windows):</b> פותחים את Claude Code ומקלידים <code>/phone</code>.",
+      "כדי לנתק במחשב: <code>/phone-off</code>. כדי לעבור לשיחה חדשה: <code>/phone-new</code>.",
+    ],
+  },
   jarvispc: {
     name: "Jarvis במחשב", tag: "עוזר קולי ל-Windows", art: "hud2", pc: true,
     desc: "גרסת המחשב של Jarvis. אומרים ״Hey Jarvis״ או לוחצים Ctrl+Alt+J, והוא פותח אתרים ותוכנות, מחפש ברשת וביוטיוב, ובונה פרויקטים על המסך תוך כדי שהוא מספר מה הוא עושה.",
@@ -117,6 +126,17 @@ const APPS = {
       "פותחים את <b>AIM Gaming</b> במחשב. המשחקים שלך מ-GeForce NOW כבר בפנים.",
       "בוחרים משחק עם העכבר או עם שלט ה-Xbox.",
       "קיצור חכם: לוחצים <b>Start</b>, עושים את הפעולה, ועוצרים עם <span class=\"kbd\">Ctrl</span> + <span class=\"kbd\">Alt</span> + <span class=\"kbd\">S</span>. ה-AI הופך את זה למתכון שאפשר להפעיל שוב.",
+    ],
+  },
+  server: {
+    name: "שרת הבית", tag: "ה-MacBook שתמיד דולק", art: "server", pc: true,
+    desc: "ה-MacBook בבית הוא השרת הפרטי של AIM. הוא שומר את כל הנתונים שלך, מריץ את ה-AI של AIM Run, מגבה הכל כל לילה, ומחזיק את קו הטלפון פתוח 24 שעות ביממה.",
+    about: "ה-MacBook בבית הוא השרת של AIM: ה-AI של AIM Run, הנתונים והגיבוי הלילי, וקו טלפון שתמיד פתוח.",
+    links: [],
+    stepsTitle: "מה כדאי לדעת", steps: [
+      "הוא צריך להישאר דלוק ומחובר לחשמל ולאינטרנט.",
+      "מהמחשב מתחברים אליו עם <code>ssh mac</code>.",
+      "יש שומר שמפעיל מחדש את השרת אם הוא נופל, וגיבוי כל לילה.",
     ],
   },
 };
