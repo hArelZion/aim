@@ -13,7 +13,7 @@ const HOME_STEPS = [
 ];
 const SECTIONS = [
   { title: "האפליקציה הראשית", apps: ["aim"] },
-  { title: "אפליקציות", apps: ["atlas", "run", "calc", "write", "jarvis"] },
+  { title: "אפליקציות", apps: ["atlas", "run", "calc", "write", "jarvis", "links"] },
   { title: "במחשב", apps: ["line", "jarvispc", "gaming", "server"] },
 ];
 const APPS = {
@@ -94,6 +94,14 @@ const APPS = {
       "מורידים קודם את <b>Jarvis Setup</b> ומריצים אותו פעם אחת.",
       "מורידים את <b>Jarvis</b> ואת <b>Jarvis Do</b> ואומרים ״היי סירי, Jarvis״.",
     ],
+  },
+  links: {
+    name: "AIM Links", tag: "כל הקישורים במקום אחד", art: "net",
+    desc: "האתר הזה. כל האפליקציות שלנו בדף אחד: לחיצה על הקישור פותחת את האפליקציה, ולחיצה על הכרטיס מראה את כל הקישורים, ההתקנות לסירי וההסברים. הוא מתעדכן בכל פעם שמשהו משתנה באחת האפליקציות.",
+    about: "כל האפליקציות שלנו בדף אחד, עם הקישורים, ההתקנות וההסברים של כל אחת.",
+    main: B + "links/",
+    links: [{ k: "main", label: "AIM Links", url: B + "links/" }],
+    stepsTitle: "התקנה במסך הבית", steps: HOME_STEPS,
   },
   line: {
     name: "קו הטלפון", tag: "Claude במחשב ↔ AIM בטלפון", art: "signal", pc: true,
@@ -273,6 +281,21 @@ const PAINTERS = {
           cx.strokeStyle = `rgba(${cols[k]},${pass ? .55 : .12})`; cx.lineWidth = pass ? 1.6 : 7; cx.stroke();
         }
       }
+    },
+  },
+  // AIM Links: dots joined by slowly drifting threads
+  net: {
+    init(s) { s.p = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), a: Math.random() * 6, v: .15 + Math.random() * .25 })); },
+    draw(cx, w, h, t, s) {
+      cx.fillStyle = "#0d0f12"; cx.fillRect(0, 0, w, h);
+      const pts = s.p.map((p) => ({ x: (p.x + .05 * Math.sin(t * p.v + p.a)) * w, y: (p.y + .06 * Math.cos(t * p.v * .8 + p.a)) * h }));
+      cx.lineWidth = 1;
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+        const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+        if (d < 110) { cx.strokeStyle = `rgba(217,119,87,${(1 - d / 110) * .35})`; cx.beginPath(); cx.moveTo(pts[i].x, pts[i].y); cx.lineTo(pts[j].x, pts[j].y); cx.stroke(); }
+      }
+      cx.fillStyle = "rgba(230,225,215,.7)";
+      for (const q of pts) { cx.beginPath(); cx.arc(q.x, q.y, 2.2, 0, Math.PI * 2); cx.fill(); }
     },
   },
   // the phone line: waves going out from a phone and a computer, meeting in the middle
