@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="apple-mobile-web-app-title" content="Frosty Slide">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta charset="utf-8">
+<title>Frosty Slide - 2048 Winter Edition</title>
+<meta name="description" content="A cool, crisp winter-themed 2048 game featuring icy blues, frosted surfaces, sliding tiles, sparkling snowflake accents, and particle effects.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e0f7ff">
+<meta name="atlas-build" content="xudb2m2rwefb6kz4qdai">
+<meta name="atlas-kind" content="game">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-color: #e0f7ff;
+    --surface-color: rgba(255, 255, 255, 0.7);
+    --surface-border: rgba(255, 255, 255, 0.9);
+    --text-color: #2c4a6f;
+    --text-light: #5982b2;
+    --accent-blue: #4da6ff;
+    --accent-glow: rgba(77, 166, 255, 0.4);
+    
+    /* Tile colors for winter theme */
+    --tile-2: #d6efff;
+    --tile-4: #bde2ff;
+    --tile-8: #7bc5ff;
+    --tile-16: #4da6ff;
+    --tile-32: #218bff;
+    --tile-64: #006ae6;
+    --tile-128: #ffd166;
+    --tile-256: #ffc233;
+    --tile-512: #ffb100;
+    --tile-1024: #ff3366;
+    --tile-2048: #e6004c;
+    --tile-super: #990033;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Rubik', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+  }
+
+  #bg-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  #app-container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: env(safe-area-inset-top, 16px) env(safe-area-inset-right, 16px) env(safe-area-inset-bottom, 16px) env(safe-area-inset-left, 16px);
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* HUD Header */
+  .hud {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 8px;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .game-title-area {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .game-title {
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    color: #1a365d;
+    text-shadow: 0 2px 10px rgba(255,255,255,0.8);
+  }
+
+  .game-subtitle {
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-light);
+  }
+
+  .hud-scores {
+    display: flex;
+    gap: 8px;
+  }
+
+  .score-box {
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    padding: 6px 14px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 70px;
+    box-shadow: 0 4px 15px rgba(112, 163, 214, 0.15);
+  }
+
+  .score-label {
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-light);
+    letter-spacing: 0.5px;
+  }
+
+  .score-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-color);
+  }
+
+  .hud-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .btn {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    color: var(--text-color);
+    font-family: 'Rubik', sans-serif;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(112, 163, 214, 0.15);
+    transition: transform 0.1s ease, background 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+  }
+
+  .btn:active {
+    transform: scale(0.94);
+  }
+
+  .btn-icon {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  /* Board Area */
+  .board-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 440px;
+    margin: auto 0;
+  }
+
+  .grid-background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 12px 40px rgba(105, 159, 212, 0.25), inset 0 2px 6px rgba(255, 255, 255, 0.6);
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .grid-cell {
+    background: rgba(200, 230, 255, 0.3);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: inset 0 2px 4px rgba(112, 148, 192, 0.1);
+  }
+
+  .tile-layer {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    pointer-events: none;
+  }
+
+  .tile {
+    position: absolute;
+    width: calc(25% - 9px);
+    height: calc(25% - 9px);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.8rem;
+    color: #2c4a6f;
+    box-shadow: 0 6px 16px rgba(90, 140, 195, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.7);
+    transition: transform 0.12s ease-out, background-color 0.2s ease, color 0.2s ease;
+    will-change: transform, left, top;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+  }
+
+  .tile-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  /* Tile values styles */
+  .tile[data-value="2"] { background: var(--tile-2); color: #3b5978; font-size: 2rem; }
+  .tile[data-value="4"] { background: var(--tile-4); color: #3b5978; font-size: 2rem; }
+  .tile[data-value="8"] { background: var(--tile-8); color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .tile[data-value="16"] { background: var(--tile-16); color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .tile[data-value="32"] { background: var(--tile-32); color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .tile[data-value="64"] { background: var(--tile-64); color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .tile[data-value="128"] { background: var(--tile-128); color: #fff; font-size: 1.6rem; text-shadow: 0 1px 3px rgba(0,0,0,0.3); box-shadow: 0 0 15px rgba(255, 209, 102, 0.5), inset 0 2px 4px rgba(255,255,255,0.8); }
+  .tile[data-value="256"] { background: var(--tile-256); color: #fff; font-size: 1.6rem; text-shadow: 0 1px 3px rgba(0,0,0,0.3); box-shadow: 0 0 20px rgba(255, 194, 51, 0.6), inset 0 2px 4px rgba(255,255,255,0.8); }
+  .tile[data-value="512"] { background: var(--tile-512); color: #fff; font-size: 1.6rem; text-shadow: 0 1px 3px rgba(0,0,0,0.3); box-shadow: 0 0 25px rgba(255, 177, 0, 0.7), inset 0 2px 4px rgba(255,255,255,0.8); }
+  .tile[data-value="1024"] { background: var(--tile-1024); color: #fff; font-size: 1.3rem; text-shadow: 0 1px 3px rgba(0,0,0,0.3); box-shadow: 0 0 30px rgba(255, 51, 102, 0.8), inset 0 2px 4px rgba(255,255,255,0.8); }
+  .tile[data-value="2048"] { background: var(--tile-2048); color: #fff; font-size: 1.3rem; text-shadow: 0 1px 3px rgba(0,0,0,0.3); box-shadow: 0 0 35px rgba(230, 0, 76, 0.9), inset 0 2px 4px rgba(255,255,255,0.8); }
+  .tile[data-value="4096"], .tile[data-value="8192"] { background: var(--tile-super); color: #fff; font-size: 1.2rem; text-shadow: 0 1px 3px rgba(0,0,0,0.3); box-shadow: 0 0 40px rgba(153, 0, 51, 1), inset 0 2px 4px rgba(255,255,255,0.8); }
+
+  .tile-new .tile-inner {
+    animation: tileAppear 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  }
+
+  .tile-merged .tile-inner {
+    animation: tileMerge 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  }
+
+  @keyframes tileAppear {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes tileMerge {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); filter: brightness(1.2); }
+    100% { transform: scale(1); }
+  }
+
+  /* Floating Score Popups */
+  .floating-score {
+    position: absolute;
+    font-weight: 900;
+    font-size: 1.2rem;
+    color: #ff3366;
+    text-shadow: 0 2px 6px rgba(255,255,255,0.9);
+    pointer-events: none;
+    z-index: 10;
+    animation: floatUp 0.8s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(0.8); opacity: 1; }
+    100% { transform: translateY(-50px) scale(1.2); opacity: 0; }
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(224, 247, 255, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .overlay-card {
+    background: rgba(255, 255, 255, 0.8);
+    border: 2px solid rgba(255, 255, 255, 0.95);
+    padding: 32px 24px;
+    border-radius: 24px;
+    box-shadow: 0 20px 50px rgba(105, 159, 212, 0.3);
+    max-width: 360px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    transform: translateY(20px);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .overlay.active .overlay-card {
+    transform: translateY(0);
+  }
+
+  .overlay-title {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #1a365d;
+    letter-spacing: -0.5px;
+  }
+
+  .overlay-text {
+    font-size: 0.95rem;
+    color: var(--text-color);
+    line-height: 1.5;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #4da6ff 0%, #006ae6 100%);
+    color: white;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 14px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(0, 106, 230, 0.35);
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.96);
+  }
+
+  /* Footer Hint */
+  .footer-hint {
+    font-size: 0.75rem;
+    color: var(--text-light);
+    text-align: center;
+    padding-bottom: 8px;
+  }
+
+  /* Screen Shake */
+  @keyframes shake {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-4px, 2px) rotate(-1deg); }
+    40% { transform: translate(4px, -2px) rotate(1deg); }
+    60% { transform: translate(-2px, 1px) rotate(0deg); }
+    80% { transform: translate(2px, -1px) rotate(0deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+
+  .shake {
+    animation: shake 0.2s ease-in-out;
+  }
+</style>
+<style id="atlas-game-guard">html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div id="app-container">
+  <!-- HUD -->
+  <header class="hud">
+    <div class="hud-top">
+      <div class="game-title-area">
+        <h1 class="game-title">Frosty Slide</h1>
+        <span class="game-subtitle">Winter 2048</span>
+      </div>
+      <div class="hud-scores">
+        <div class="score-box">
+          <span class="score-label">Score</span>
+          <span id="score-val" class="score-value">0</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">Best</span>
+          <span id="best-val" class="score-value">0</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button id="restart-btn" class="btn" title="Restart Game">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+        New Game
+      </button>
+      <button id="sound-btn" class="btn btn-icon" title="Toggle Sound">
+        <svg id="sound-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Board -->
+  <div class="board-container" id="board-container">
+    <div class="grid-background" id="grid-bg">
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+    </div>
+    <div class="tile-layer" id="tile-layer"></div>
+  </div>
+
+  <div class="footer-hint">Swipe or use Arrow / WASD keys to slide & merge tiles</div>
+</div>
+
+<!-- Start Overlay -->
+<div id="start-overlay" class="overlay active">
+  <div class="overlay-card">
+    <div style="font-size: 3rem;">❄️</div>
+    <h2 class="overlay-title">Frosty Slide</h2>
+    <p class="overlay-text">Slide identical frosted tiles together. Combine them until you reach the magnificent <strong>2048</strong> winter crystal!</p>
+    <button id="play-btn" class="btn-primary">Play Game</button>
+  </div>
+</div>
+
+<!-- Game Over / Win Overlay -->
+<div id="game-overlay" class="overlay">
+  <div class="overlay-card">
+    <div id="overlay-emoji" style="font-size: 3rem;">🎉</div>
+    <h2 id="overlay-title" class="overlay-title">Great Job!</h2>
+    <p id="overlay-desc" class="overlay-text">You reached the 2048 crystal!</p>
+    <div style="display:flex; gap:16px; width:100%; justify-content:center; margin: 4px 0;">
+      <div class="score-box" style="flex:1;">
+        <span class="score-label">Final Score</span>
+        <span id="final-score" class="score-value">0</span>
+      </div>
+      <div class="score-box" style="flex:1;">
+        <span class="score-label">Best Score</span>
+        <span id="final-best" class="score-value">0</span>
+      </div>
+    </div>
+    <button id="resume-btn" class="btn-primary" style="display:none; margin-bottom:8px; background:linear-gradient(135deg, #38ef7d 0%, #11998e 100%);">Continue Playing</button>
+    <button id="retry-btn" class="btn-primary">Play Again</button>
+  </div>
+</div>
+
+<script>
+  // --- Game Engine & State ---
+  const GRID_SIZE = 4;
+  let board = [];
+  let score = 0;
+  let bestScore = parseInt(localStorage.getItem('frosty_slide_best') || '0', 10);
+  let gameOver = false;
+  let gameWon = false;
+  let keepPlaying = false;
+  let soundEnabled = true;
+  let touchStartX = 0, touchStartY = 0;
+  let nextTileId = 1;
+  let tileMap = new Map(); // id -> {r, c, value, el}
+  let audioCtx = null;
+
+  // DOM Elements
+  const scoreValEl = document.getElementById('score-val');
+  const bestValEl = document.getElementById('best-val');
+  const restartBtn = document.getElementById('restart-btn');
+  const soundBtn = document.getElementById('sound-btn');
+  const soundIcon = document.getElementById('sound-icon');
+  const tileLayer = document.getElementById('tile-layer');
+  const gridBg = document.getElementById('grid-bg');
+  const boardContainer = document.getElementById('board-container');
+  const startOverlay = document.getElementById('start-overlay');
+  const gameOverlay = document.getElementById('game-overlay');
+  const playBtn = document.getElementById('play-btn');
+  const retryBtn = document.getElementById('retry-btn');
+  const resumeBtn = document.getElementById('resume-btn');
+  const overlayTitle = document.getElementById('overlay-title');
+  const overlayDesc = document.getElementById('overlay-desc');
+  const overlayEmoji = document.getElementById('overlay-emoji');
+  const finalScoreEl = document.getElementById('final-score');
+  const finalBestEl = document.getElementById('final-best');
+
+  bestValEl.textContent = bestScore;
+
+  // --- Audio Synthesizer (Web Audio API) ---
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playSound(type, pitchMultiplier = 1) {
+    if (!soundEnabled) return;
+    initAudio();
+    if (!audioCtx) return;
+
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'move') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'merge') {
+        osc.type = 'triangle';
+        const baseFreq = 440 * pitchMultiplier;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.15);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'win') {
+        osc.type = 'sine';
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.frequency.setValueAtTime(freq, now + idx * 0.1);
+          g.gain.setValueAtTime(0.2, now + idx * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.25);
+          o.start(now + idx * 0.1);
+          o.stop(now + idx * 0.1 + 0.25);
+        });
+      } else if (type === 'gameover') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.4);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  // --- Background Particle Snow Engine ---
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let flakes = [];
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  for (let i = 0; i < 50; i++) {
+    flakes.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      radius: Math.random() * 3 + 1,
+      speedY: Math.random() * 0.6 + 0.2,
+      speedX: (Math.random() - 0.5) * 0.4,
+      opacity: Math.random() * 0.7 + 0.3,
+      sparkleSpeed: Math.random() * 0.05 + 0.01,
+      angle: Math.random() * Math.PI * 2
+    });
+  }
+
+  function renderSnow() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    
+    flakes.forEach(f => {
+      f.y += f.speedY;
+      f.x += f.speedX + Math.sin(f.angle) * 0.2;
+      f.angle += f.sparkleSpeed;
+
+      if (f.y > canvas.height + 10) {
+        f.y = -10;
+        f.x = Math.random() * canvas.width;
+      }
+      if (f.x > canvas.width + 10) f.x = -10;
+      if (f.x < -10) f.x = canvas.width + 10;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.abs(Math.sin(f.angle)) * 0.5 + 0.3})`;
+      ctx.fill();
+    });
+
+    requestAnimationFrame(renderSnow);
+  }
+  requestAnimationFrame(renderSnow);
+
+  // --- Game State Functions ---
+  function initGame() {
+    board = Array(GRID_SIZE).fill(0).map(() => Array(GRID_SIZE).fill(null));
+    score = 0;
+    gameOver = false;
+    gameWon = false;
+    keepPlaying = false;
+    tileMap.clear();
+    tileLayer.innerHTML = '';
+    updateScoreUI();
+    
+    // Spawn initial 2 tiles
+    spawnRandomTile();
+    spawnRandomTile();
+    renderBoardDOM();
+  }
+
+  function updateScoreUI() {
+    scoreValEl.textContent = score;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem('frosty_slide_best', bestScore);
+      bestValEl.textContent = bestScore;
+    }
+  }
+
+  function getCellCoordinates(r, c) {
+    const firstCell = gridBg.children[0];
+    const cellWidth = firstCell.offsetWidth;
+    const cellHeight = firstCell.offsetHeight;
+    const gap = 12;
+    return {
+      left: c * (cellWidth + gap),
+      top: r * (cellHeight + gap),
+      width: cellWidth,
+      height: cellHeight
+    };
+  }
+
+  function spawnRandomTile() {
+    let emptyCells = [];
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        if (!board[r][c]) {
+          emptyCells.push({r, c});
+        }
+      }
+    }
+    if (emptyCells.length === 0) return null;
+
+    let {r, c} = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+    let value = Math.random() < 0.9 ? 2 : 4;
+    let tile = { id: nextTileId++, r, c, value, isNew: true, mergedFrom: null };
+    board[r][c] = tile;
+    tileMap.set(tile.id, tile);
+    return tile;
+  }
+
+  function renderBoardDOM() {
+    // Re-sync DOM elements with tileMap
+    const currentIds = new Set();
+
+    tileMap.forEach((tile) => {
+      currentIds.add(tile.id);
+      let el = document.getElementById(`tile-${tile.id}`);
+      const coords = getCellCoordinates(tile.r, tile.c);
+
+      if (!el) {
+        el = document.createElement('div');
+        el.id = `tile-${tile.id}`;
+        el.className = `tile ${tile.isNew ? 'tile-new' : ''}`;
+        el.setAttribute('data-value', tile.value);
+        
+        let inner = document.createElement('div');
+        inner.className = 'tile-inner';
+        inner.textContent = tile.value;
+        el.appendChild(inner);
+        
+        el.style.left = `${coords.left}px`;
+        el.style.top = `${coords.top}px`;
+        tileLayer.appendChild(el);
+      } else {
+        el.style.left = `${coords.left}px`;
+        el.style.top = `${coords.top}px`;
+        el.setAttribute('data-value', tile.value);
+        let inner = el.querySelector('.tile-inner');
+        if (inner) inner.textContent = tile.value;
+
+        if (tile.isMerged) {
+          el.classList.add('tile-merged');
+          setTimeout(() => el.classList.remove('tile-merged'), 250);
+        }
+      }
+    });
+
+    // Remove old DOM elements not in tileMap
+    Array.from(tileLayer.children).forEach(el => {
+      let id = parseInt(el.id.replace('tile-', ''), 10);
+      if (!currentIds.has(id)) {
+        el.remove();
+      }
+    });
+  }
+
+  // --- Game Movement Logic ---
+  function slide(row) {
+    let arr = row.filter(tile => tile !== null);
+    let mergedRow = [];
+    let scoreDelta = 0;
+    
+    for (let i = 0; i < arr.length; i++) {
+      if (i + 1 < arr.length && arr[i].value === arr[i + 1].value) {
+        let mergedVal = arr[i].value * 2;
+        let newTile = {
+          id: nextTileId++,
+          r: 0, c: 0,
+          value: mergedVal,
+          isNew: false,
+          isMerged: true
+        };
+        mergedRow.push(newTile);
+        tileMap.set(newTile.id, newTile);
+        
+        // Mark old tiles for deletion/merging animation handling
+        arr[i].mergedOut = true;
+        arr[i + 1].mergedOut = true;
+        
+        scoreDelta += mergedVal;
+        score += mergedVal;
+
+        // Sound pitch calculation based on tile value
+        let pitch = Math.min(2, 1 + Math.log2(mergedVal) * 0.1);
+        playSound('merge', pitch);
+        
+        i++; // skip next
+      } else {
+        mergedRow.push(arr[i]);
+      }
+    }
+
+    while (mergedRow.length < GRID_SIZE) {
+      mergedRow.push(null);
+    }
+    return { row: mergedRow, scoreDelta };
+  }
+
+  function rotateLeft(matrix) {
+    let res = Array(GRID_SIZE).fill(0).map(() => Array(GRID_SIZE).fill(null));
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        res[GRID_SIZE - 1 - c][r] = matrix[r][c];
+      }
+    }
+    return res;
+  }
+
+  function rotateRight(matrix) {
+    let res = Array(GRID_SIZE).fill(0).map(() => Array(GRID_SIZE).fill(null));
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        res[c][GRID_SIZE - 1 - r] = matrix[r][c];
+      }
+    }
+    return res;
+  }
+
+  function move(direction) {
+    if (gameOver) return;
+
+    // 0: left, 1: up, 2: right, 3: down
+    let rotations = { 'left': 0, 'up': 1, 'right': 2, 'down': 3 }[direction];
+    
+    let currentBoard = board.map(row => [...row]);
+    for (let i = 0; i < rotations; i++) {
+      currentBoard = rotateLeft(currentBoard);
+    }
+
+    let moved = false;
+    let totalScoreDelta = 0;
+    let newTileMap = new Map();
+
+    for (let r = 0; r < GRID_SIZE; r++) {
+      let originalRow = currentBoard[r];
+      let { row: newRow, scoreDelta } = slide(originalRow);
+      totalScoreDelta += scoreDelta;
+
+      for (let c = 0; c < GRID_SIZE; c++) {
+        if (originalRow[c] !== newRow[c]) {
+          moved = true;
+        }
+      }
+      currentBoard[r] = newRow;
+    }
+
+    for (let i = 0; i < (4 - rotations) % 4; i++) {
+      currentBoard = rotateLeft(currentBoard);
+    }
+
+    if (moved) {
+      playSound('move');
+      if (navigator.vibrate) navigator.vibrate(15);
+
+      // Rebuild tileMap positions according to currentBoard
+      board = currentBoard;
+      tileMap.forEach((tile, id) => {
+        let found = false;
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (board[r][c] && board[r][c].id === tile.id) {
+              tile.r = r;
+              tile.c = c;
+              found = true;
+            }
+          }
+        }
+        if (!found) {
+          // Check if this tile was merged out
+          let domEl = document.getElementById(`tile-${tile.id}`);
+          if (domEl) domEl.style.opacity = '0';
+          tileMap.delete(tile.id);
+        }
+      });
+
+      // Spawn new tile
+      let spawned = spawnRandomTile();
+      updateScoreUI();
+      renderBoardDOM();
+
+      if (totalScoreDelta > 0) {
+        showFloatingScore(totalScoreDelta);
+      }
+
+      // Check win condition (2048)
+      if (!gameWon && !keepPlaying) {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (board[r][c] && board[r][c].value >= 2048) {
+              gameWon = true;
+              triggerWin();
+              return;
+            }
+          }
+        }
+      }
+
+      // Check game over
+      if (isBoardFull() && !canMoveExist()) {
+        gameOver = true;
+        playSound('gameover');
+        if (navigator.vibrate) navigator.vibrate([50, 50, 100]);
+        triggerGameOver();
+      }
+    }
+  }
+
+  function isBoardFull() {
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        if (!board[r][c]) return false;
+      }
+    }
+    return true;
+  }
+
+  function canMoveExist() {
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        let current = board[r][c];
+        if (!current) return true;
+        if (c < GRID_SIZE - 1 && board[r][c + 1] && board[r][c + 1].value === current.value) return true;
+        if (r < GRID_SIZE - 1 && board[r + 1][c] && board[r + 1][c].value === current.value) return true;
+      }
+    }
+    return false;
+  }
+
+  function showFloatingScore(delta) {
+    let el = document.createElement('div');
+    el.className = 'floating-score';
+    el.textContent = `+${delta}`;
+    el.style.left = `50%`;
+    el.style.top = `40%`;
+    boardContainer.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
+
+  function triggerWin() {
+    playSound('win');
+    if (navigator.vibrate) navigator.vibrate([30, 50, 30, 50, 100]);
+    
+    // Screen shake
+    boardContainer.classList.add('shake');
+    setTimeout(() => boardContainer.classList.remove('shake'), 200);
+
+    overlayEmoji.textContent = '❄️💎';
+    overlayTitle.textContent = 'Crystal Achieved!';
+    overlayDesc.textContent = 'You successfully forged the 2048 winter crystal!';
+    finalScoreEl.textContent = score;
+    finalBestEl.textContent = bestScore;
+    resumeBtn.style.display = 'block';
+    gameOverlay.classList.add('active');
+  }
+
+  function triggerGameOver() {
+    overlayEmoji.textContent = '❄️❄️';
+    overlayTitle.textContent = 'Frostlocked!';
+    overlayDesc.textContent = 'No more sliding moves available. Great effort!';
+    finalScoreEl.textContent = score;
+    finalBestEl.textContent = bestScore;
+    resumeBtn.style.display = 'none';
+    gameOverlay.classList.add('active');
+  }
+
+  // --- Input Event Listeners ---
+  window.addEventListener('keydown', e => {
+    if (startOverlay.classList.contains('active') || (gameOverlay.classList.contains('active') && !resumeBtn.style.display)) return;
+    
+    if (['ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); move('up'); }
+    else if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); move('down'); }
+    else if (['ArrowLeft', 'KeyA'].includes(e.code)) { e.preventDefault(); move('left'); }
+    else if (['ArrowRight', 'KeyD'].includes(e.code)) { e.preventDefault(); move('right'); }
+  });
+
+  let touchStartXCoord = 0, touchStartYCoord = 0;
+  boardContainer.addEventListener('pointerdown', e => {
+    touchStartXCoord = e.clientX;
+    touchStartYCoord = e.clientY;
+    boardContainer.setPointerCapture(e.pointerId);
+  });
+
+  boardContainer.addEventListener('pointerup', e => {
+    let diffX = e.clientX - touchStartXCoord;
+    let diffY = e.clientY - touchStartYCoord;
+    let absX = Math.abs(diffX);
+    let absY = Math.abs(diffY);
+
+    if (Math.max(absX, absY) > 25) {
+      if (absX > absY) {
+        if (diffX > 0) move('right');
+        else move('left');
+      } else {
+        if (diffY > 0) move('down');
+        else move('up');
+      }
+    }
+  });
+
+  // --- UI Action Bindings ---
+  playBtn.addEventListener('click', () => {
+    initAudio();
+    startOverlay.classList.remove('active');
+    initGame();
+  });
+
+  restartBtn.addEventListener('click', () => {
+    initAudio();
+    gameOverlay.classList.remove('active');
+    initGame();
+  });
+
+  retryBtn.addEventListener('click', () => {
+    initAudio();
+    gameOverlay.classList.remove('active');
+    initGame();
+  });
+
+  resumeBtn.addEventListener('click', () => {
+    initAudio();
+    gameOverlay.classList.remove('active');
+    keepPlaying = true;
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) {
+      soundIcon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+      playSound('move');
+    } else {
+      soundIcon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+    }
+  });
+
+  // Handle window resize dynamically repositioning tiles
+  window.addEventListener('resize', () => {
+    renderBoardDOM();
+  });
+
+</script>
+</body>
+</html>
