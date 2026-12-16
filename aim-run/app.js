@@ -180,6 +180,38 @@ function modeFor(name) {
   }[e];
   return m || null;
 }
+/* the code itself says what it is: used when the file name has no known ending */
+function stripFences(t) {
+  const m = String(t || "").match(/^\s*```[\w+#.-]*[^\n]*\n([\s\S]*?)\n?```\s*$/);
+  return m ? m[1] : String(t || "");
+}
+function sniffCode(text) {
+  const t = stripFences(text).trim();
+  if (!t) return null;
+  if (/^<\?php/i.test(t)) return { kind: "other", lang: "PHP" };
+  if (/^(<!doctype\s+html|<html[\s>]|<head[\s>]|<body[\s>])/i.test(t)) return { kind: "html" };
+  if (/^#include\s*[<"]/m.test(t)) return { kind: "other", lang: /\b(std::|cout|class\s+\w+\s*\{|template\s*<)/.test(t) ? "C++" : "C" };
+  if (/\bpublic\s+static\s+void\s+main\s*\(/.test(t)) return { kind: "other", lang: /\bConsole\.Write/.test(t) ? "C#" : "Java" };
+  if (/^package\s+main\b/m.test(t) || /^func\s+main\s*\(\)/m.test(t)) return { kind: "other", lang: "Go" };
+  if (/^\s*fn\s+main\s*\(\)/m.test(t)) return { kind: "other", lang: "Rust" };
+  if (/^\s*using\s+System\s*;/m.test(t)) return { kind: "other", lang: "C#" };
+  // HTML anywhere: tags that open and close
+  const tags = (t.match(/<\/?(div|span|p|a|button|canvas|script|style|body|head|h[1-6]|ul|li|section|main|input|table|svg|img|form|label)\b[^>]*>/gi) || []).length;
+  if (/^</.test(t) && tags >= 2) return { kind: "html" };
+  let js = 0, py = 0;
+  const count = (re) => (t.match(re) || []).length;
+  js += count(/\b(const|let|var)\s+[\w$\[{]/g) * 2 + count(/\bfunction\b/g) * 2 + count(/=>/g) + count(/\bconsole\.\w+\(/g) * 3;
+  js += count(/\b(document|window)\.\w+/g) * 2 + count(/;\s*$/gm) + count(/\}\s*$/gm) + count(/===|!==/g) * 2;
+  py += count(/^\s*def\s+\w+\s*\(.*\)\s*(->.*)?:\s*$/gm) * 4 + count(/^\s*(import\s+\w|from\s+[\w.]+\s+import\b)/gm) * 3;
+  py += count(/\bprint\s*\(/g) * 2 + count(/^\s*(if|elif|else|for|while|with|try|except|class)\b.*:\s*$/gm) * 2;
+  py += count(/\b(self|None|True|False|elif|lambda)\b/g) + count(/f["']/g) + count(/^\s*#(?!include)/gm);
+  if (tags >= 3 && tags * 2 > js + py) return { kind: "html" };
+  if (py > js && py >= 2) return { kind: "py" };
+  if (js > py && js >= 2) return { kind: "js" };
+  if (/^[\s\S]*?[.#]?[\w-]+[^{]*\{[^}]*:[^}]*;?[^}]*\}/.test(t) && !js && !py) return { kind: "css" };
+  return null;
+}
+const SNIFF_MODE = { html: "htmlmixed", js: "javascript", py: "python", css: "css" };
 const LANG_NAME = { c: "C", h: "C", cpp: "C++", cc: "C++", hpp: "C++", java: "Java", cs: "C#", kt: "Kotlin", go: "Go", rs: "Rust", rb: "Ruby", php: "PHP", sh: "Shell", bash: "Shell", swift: "Swift", dart: "Dart", ts: "TypeScript", tsx: "TypeScript", sql: "SQL", scala: "Scala" };
 const normPath = (p) => String(p || "").trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "").replace(/[?#].*$/, "");
 function cleanName(n) { return normPath(n).replace(/\.\.\//g, "").replace(/[<>:"|*\u0000-\u001f]/g, "").slice(0, 120); }
@@ -211,7 +243,7 @@ applyFont();
 function docFor(f) {
   let d = docs.get(f.name);
   if (!d) {
-    d = CodeMirror.Doc(f.content || "", modeFor(f.name));
+    d = CodeMirror.Doc(f.content || "", modeFor(f.name) || (kindOf(f.name) === "other" ? SNIFF_MODE[(sniffCode(f.content) || {}).kind] || null : null));
     d.on("change", () => { dirty.add(f.name); scheduleSave(); });
     docs.set(f.name, d);
   }
@@ -612,6 +644,15 @@ async function runProject() {
   const f = activeFile();
   const htmls = P.files.filter((x) => kindOf(x.name) === "html");
   let mode, entry;
+  // no known ending (or .txt): the code itself tells what it is — HTML, JavaScript or Python
+  const guess = f && kindOf(f.name) === "other" && !LANG_NAME[extOf(f.name)] && !f.data ? sniffCode(f.content) : null;
+  if (guess && ["html", "js", "py"].includes(guess.kind)) {
+    const run = { ...f, content: stripFences(f.content) };
+    if (f === activeFile() && cm.getOption("mode") !== SNIFF_MODE[guess.kind]) cm.setOption("mode", SNIFF_MODE[guess.kind]);
+    openRunSheet(f.name);
+    if (guess.kind === "py") runPython(run); else runWeb(run, guess.kind === "js");
+    return;
+  }
   if (f && kindOf(f.name) === "py") { mode = "py"; entry = f; }
   else if (f && kindOf(f.name) === "html") { mode = "web"; entry = f; }
   else if (f && ["css", "js"].includes(kindOf(f.name)) && htmls.length && !/\.(json|ts|tsx)$/i.test(f.name)) {
@@ -625,7 +666,8 @@ async function runProject() {
     const e = f ? extOf(f.name) : "";
     openRunSheet(f ? f.name : "");
     runTab("view");
-    $("runView").innerHTML = `<div class="msg">${f && LANG_NAME[e] ? `קוד ${esc(LANG_NAME[e])} ירוץ על המק — את זה נוסיף בשלב הבא.<br>כרגע רצים בטלפון: HTML, CSS, JavaScript ו-Python.` : "את הקובץ הזה אי אפשר להריץ. פתח קובץ HTML, JavaScript או Python ולחץ הרצה."}</div>`;
+    const lang = f && (LANG_NAME[e] || (guess && guess.lang));
+    $("runView").innerHTML = `<div class="msg">${lang ? `קוד ${esc(lang)} ירוץ על המק — את זה נוסיף בשלב הבא.<br>כרגע רצים בטלפון: HTML, CSS, JavaScript ו-Python.` : guess && guess.kind === "css" ? "זה קוד CSS (עיצוב) — אין לו מה להציג לבד. הוסף אותו לדף HTML." : "לא זיהיתי פה קוד שאפשר להריץ. הדבק קוד HTML, JavaScript או Python ולחץ הרצה."}</div>`;
     setRunState("");
     return;
   }
