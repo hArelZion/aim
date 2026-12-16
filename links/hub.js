@@ -12,24 +12,27 @@ const HOME_STEPS = [
   "מעכשיו האפליקציה נפתחת מהאייקון, במסך מלא, כמו אפליקציה רגילה.",
 ];
 const SECTIONS = [
-  { title: "האפליקציה הראשית", apps: ["aim"] },
-  { title: "אפליקציות", apps: ["atlas", "run", "calc", "write", "jarvis", "sites"] },
-  { title: "משחקים", apps: ["blockland", "blockland2", "chess", "xo", "orbita"] },
-  { title: "במחשב", apps: ["line", "jarvispc", "gaming", "server"] },
+  { title: "אפליקציות", apps: ["aim", "atlas", "run", "calc", "write", "jarvis", "jarvispc", "gaming"] },
 ];
 const APPS = {
   aim: {
     name: "AIM", tag: "הצ'אט שלך", art: "glyphs", big: true,
+    desc: "AIM הוא הצ'אט הפרטי שלך עם Claude, מכל מקום. כותבים או מדברים מהטלפון, ו-Claude עובד בשבילך במחשב ובשרת הבית: בונה, מתקן ומפרסם. אפשר לשלוח תמונות וסרטונים, לראות כל צעד שהוא עושה ולענות לו על שאלות בזמן אמת.",
     about: "הצ'אט עם Claude מהטלפון: שיחות, תמונות, מצב קולי ומעקב אחרי כל מה שאני עושה במחשב ובמק.",
     main: B,
     links: [
       { k: "main", label: "הגרסה הראשית", url: B },
       { k: "stage", label: "גרסת בדיקה (staging)", url: B + "staging/", note: "כאן עולים קודם כל הדברים החדשים." },
     ],
-    stepsTitle: "התקנה במסך הבית", steps: HOME_STEPS,
+    stepsTitle: "התקנה וחיבור", steps: [
+      ...HOME_STEPS,
+      "<b>שרת הבית (המק):</b> הקו תמיד פתוח. פשוט כותבים ב-AIM.",
+      "<b>במחשב (Windows):</b> פותחים את Claude Code ומקלידים <code>/phone</code>. כדי לנתק: <code>/phone-off</code>.",
+    ],
   },
   atlas: {
     name: "Atlas", tag: "סירי חכם יותר", art: "aurora",
+    desc: "Atlas מחליף את סירי בעוזר חכם בהרבה. מדברים איתו בעברית או באנגלית, והוא עונה, זוכר ובונה אתרים ומשחקים שלמים, ואפשר לראות את הקוד נכתב בזמן אמת. מפעילים אותו עם ״היי סירי, Atlas״.",
     about: "סירי חדש, בעברית ובאנגלית: מדבר איתך, עונה על שאלות ובונה אתרים ומשחקים בזמן שאתה מסתכל.",
     main: B + "atlas-staging/",
     links: [
@@ -46,6 +49,7 @@ const APPS = {
   },
   run: {
     name: "AIM Run", tag: "כתיבה והרצה של קוד", art: "rain",
+    desc: "AIM Run היא סביבת קוד מלאה בטלפון. מדביקים או כותבים קוד, והיא מזהה לבד אם זה HTML, JavaScript או Python ומריצה אותו מיד. ה-AI של AIM מסביר, מתקן ומוסיף קוד בדיוק בשורה הנכונה, וכל הפרויקטים נשמרים גם בלי אינטרנט.",
     about: "כותבים, מדביקים ומריצים קוד בטלפון. HTML, JavaScript ו-Python, עם ה-AI של AIM שעוזר ומוסיף קוד במקום הנכון.",
     main: B + "aim-run/",
     links: [
@@ -56,6 +60,7 @@ const APPS = {
   },
   calc: {
     name: "AIM Calc", tag: "מחשבון מדעי", art: "math",
+    desc: "AIM Calc הוא מחשבון מדעי מלא עם תוצאות מדויקות, שעובד גם בלי אינטרנט. יש בו AI מובנה: כותבים או אומרים תרגיל, והוא פותר ומסביר צעד אחרי צעד.",
     about: "מחשבון מדעי עם תוצאות מדויקות, שעובד גם בלי אינטרנט, ועם AI מובנה שפותר ומסביר.",
     main: B + "calc/",
     links: [
@@ -66,6 +71,7 @@ const APPS = {
   },
   write: {
     name: "AIM Write", tag: "כתיבה על כל דף", art: "paper", badge: "בבדיקה",
+    desc: "AIM Write מאפשר לכתוב על כל תמונה או PDF: נוגעים במקום, מקלידים, ומזיזים או מגדילים את הטקסט. אפשר לשפר את איכות התמונה עם AI ישירות בטלפון, ולשלוח את התוצאה לוואטסאפ או לטלגרם.",
     about: "פותחים תמונה או PDF, נוגעים איפה שרוצים וכותבים. מזיזים, מגדילים ושולחים לוואטסאפ.",
     main: B + "staging/aim-write/",
     links: [
@@ -75,6 +81,7 @@ const APPS = {
   },
   jarvis: {
     name: "Jarvis", tag: "העוזר שבונה", art: "hud",
+    desc: "Jarvis הוא עוזר אישי שבונה דברים. מדברים איתו מהטלפון או מסירי, והוא בונה אתרים, שולט במחשב ומראה לך את מה שהוא יצר.",
     about: "Jarvis בכיס: מדברים, והוא בונה אתרים, שולט במחשב ומראה את מה שהוא בנה.",
     main: B + "jarvis/",
     links: [
@@ -90,49 +97,9 @@ const APPS = {
       "מורידים את <b>Jarvis</b> ואת <b>Jarvis Do</b> ואומרים ״היי סירי, Jarvis״.",
     ],
   },
-  sites: {
-    name: "Sites", tag: "האתרים שנבנו", art: "sites",
-    about: "גלריה של כל האתרים והמשחקים ש-Atlas בנה, באוויר, בלחיצה אחת.",
-    main: B + "sites/",
-    links: [{ k: "main", label: "הגלריה", url: B + "sites/" }],
-  },
-  blockland: {
-    name: "Blockland", tag: "עולם קוביות", art: "voxel",
-    about: "עולם קוביות פתוח: חופרים, בונים ומטיילים, ישר בדפדפן.",
-    main: B + "blockland/", links: [{ k: "main", label: "לשחק", url: B + "blockland/" }],
-  },
-  blockland2: {
-    name: "Blockland 2", tag: "עולם קוביות · גרסה 2", art: "voxel2",
-    about: "הגרסה השנייה של עולם הקוביות.",
-    main: B + "blockland2/", links: [{ k: "main", label: "לשחק", url: B + "blockland2/" }],
-  },
-  chess: {
-    name: "Chess", tag: "שחמט", art: "chess",
-    about: "שחמט בכל זמן ובכל מקום, גם לשני שחקנים.",
-    main: B + "chess/", links: [{ k: "main", label: "לשחק", url: B + "chess/" }],
-  },
-  xo: {
-    name: "איקס עיגול", tag: "משחק קלאסי", art: "xo",
-    about: "איקס עיגול מהיר ויפה, לשני שחקנים או נגד המחשב.",
-    main: B + "xo/", links: [{ k: "main", label: "לשחק", url: B + "xo/" }],
-  },
-  orbita: {
-    name: "ORBITA", tag: "משחק בחלל", art: "stars",
-    about: "משחק חלל של מסלולים וכוכבים, ישר בדפדפן.",
-    main: B + "orbita/", links: [{ k: "main", label: "לשחק", url: B + "orbita/" }],
-  },
-  line: {
-    name: "קו הטלפון", tag: "Claude במחשב ↔ AIM בטלפון", art: "signal", pc: true,
-    about: "מה שמחבר בין AIM בטלפון ל-Claude במחשב. כותבים בטלפון, ו-Claude עובד במחשב ומדווח לך בחזרה.",
-    links: [{ k: "main", label: "פותחים את AIM בטלפון", url: B }],
-    stepsTitle: "איך מתחברים", steps: [
-      "<b>במק (שרת הבית):</b> הקו תמיד פתוח. פשוט כותבים ב-AIM.",
-      "<b>במחשב (Windows):</b> פותחים את Claude Code ומקלידים <code>/phone</code>.",
-      "כדי לנתק במחשב: <code>/phone-off</code>. כדי לעבור לשיחה חדשה: <code>/phone-new</code>.",
-    ],
-  },
   jarvispc: {
     name: "Jarvis במחשב", tag: "עוזר קולי ל-Windows", art: "hud2", pc: true,
+    desc: "גרסת המחשב של Jarvis. אומרים ״Hey Jarvis״ או לוחצים Ctrl+Alt+J, והוא פותח אתרים ותוכנות, מחפש ברשת וביוטיוב, ובונה פרויקטים על המסך תוך כדי שהוא מספר מה הוא עושה.",
     about: "אומרים ״Hey Jarvis״ ליד המחשב, והוא פותח אתרים ותוכנות, מחפש, ובונה דברים על המסך.",
     links: [],
     stepsTitle: "איך משתמשים", steps: [
@@ -143,22 +110,13 @@ const APPS = {
   },
   gaming: {
     name: "AIM Gaming", tag: "קונסולת משחקים למחשב", art: "pad", pc: true,
+    desc: "AIM Gaming הופך את המחשב לקונסולה פרטית ל-GeForce NOW. כל המשחקים שלך במסך אחד, שליטה מלאה בשלט Xbox, וקיצורים חכמים: מקליטים פעולה פעם אחת, וה-AI הופך אותה למתכון שרץ לבד.",
     about: "קונסולה פרטית ל-GeForce NOW: כל המשחקים שלך במסך אחד, שליטה בשלט Xbox, וקיצורים חכמים שמקליטים פעולות ומריצים אותן לבד.",
     links: [],
     stepsTitle: "איך משתמשים", steps: [
       "פותחים את <b>AIM Gaming</b> במחשב. המשחקים שלך מ-GeForce NOW כבר בפנים.",
       "בוחרים משחק עם העכבר או עם שלט ה-Xbox.",
       "קיצור חכם: לוחצים <b>Start</b>, עושים את הפעולה, ועוצרים עם <span class=\"kbd\">Ctrl</span> + <span class=\"kbd\">Alt</span> + <span class=\"kbd\">S</span>. ה-AI הופך את זה למתכון שאפשר להפעיל שוב.",
-    ],
-  },
-  server: {
-    name: "שרת הבית", tag: "ה-MacBook שתמיד דולק", art: "server", pc: true,
-    about: "ה-MacBook בבית הוא השרת של AIM: ה-AI של AIM Run, הנתונים והגיבוי הלילי, וקו טלפון שתמיד פתוח.",
-    links: [],
-    stepsTitle: "מה כדאי לדעת", steps: [
-      "הוא צריך להישאר דלוק ומחובר לחשמל ולאינטרנט.",
-      "מהמחשב מתחברים אליו עם <code>ssh mac</code>.",
-      "יש שומר שמפעיל מחדש את השרת אם הוא נופל, וגיבוי כל לילה.",
     ],
   },
 };
@@ -417,7 +375,7 @@ function renderDetail(id) {
   d.innerHTML = `
     <div class="dhero"><button class="back" id="back">› חזרה</button>
       <div class="dhead"><div class="tag">${esc(a.tag)}</div><h1>${esc(a.name)}${a.badge ? `<span class="badge">${esc(a.badge)}</span>` : ""}</h1></div></div>
-    <p class="dabout">${esc(a.about)}</p>
+    <p class="dabout">${esc(a.desc || a.about)}</p>
     ${rows ? `<div class="group"><h3>קישורים</h3><div class="links">${rows}</div></div>` : ""}
     ${a.steps ? `<div class="group"><h3>${esc(a.stepsTitle || "איך משתמשים")}</h3><ol class="steps">${a.steps.map((s) => `<li><span>${s}</span></li>`).join("")}</ol></div>` : ""}
     <footer class="foot">AIM Links</footer>`;
