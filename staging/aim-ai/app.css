@@ -8,7 +8,7 @@
   --line: rgb(255 255 255 / .07); --line-2: rgb(255 255 255 / .11); --line-3: rgb(255 255 255 / .18);
   --ink: #ededef; --ink-2: #c2c2c8; --muted: #8b8b93; --faint: #5d5d65;
   --accent: #3b82f6; --accent-hover: #2f76f0; --accent-2: #6aa6fb; --accent-ink: #fff; --sel: rgb(59 130 246 / .14);
-  --bubble: #1b1b1e; --comp: #131315; --comp-line: rgb(255 255 255 / .09);
+  --bubble: #142a6b; --bubble-ink: #e8eeff; --comp: #131315; --comp-line: rgb(255 255 255 / .09);
   --comp-shadow: 0 10px 34px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .035);
   --ok: #34d399; --slow: #fbbf24; --bad: #f87171; --bad-ink: #fca5a5;
   --code-bg: #0c0c0e; --code-head: #121215; --code-ink: #9cc3fb; --code-inline: rgb(255 255 255 / .07); --code-text: #d7dbe4;
@@ -29,7 +29,7 @@
   --line: rgb(0 0 0 / .07); --line-2: rgb(0 0 0 / .1); --line-3: rgb(0 0 0 / .16);
   --ink: #0d0d10; --ink-2: #3b3b42; --muted: #6c6c75; --faint: #a0a0a8;
   --accent: #2563eb; --accent-hover: #1d55d6; --accent-2: #2563eb; --sel: rgb(37 99 235 / .09);
-  --bubble: #f1f1f3; --comp: #fff; --comp-line: rgb(0 0 0 / .1); --comp-shadow: 0 6px 26px rgb(15 23 42 / .07), 0 1px 2px rgb(15 23 42 / .05);
+  --bubble: #dbe7ff; --bubble-ink: #0f2a6b; --comp: #fff; --comp-line: rgb(0 0 0 / .1); --comp-shadow: 0 6px 26px rgb(15 23 42 / .07), 0 1px 2px rgb(15 23 42 / .05);
   --bad-ink: #b91c1c;
   --code-bg: #f8f8fa; --code-head: #f0f0f3; --code-ink: #1d4ed8; --code-inline: rgb(0 0 0 / .055); --code-text: #1f2430;
   --mk-fill: linear-gradient(150deg, #0d0d10 35%, #2a3f6b);
@@ -236,7 +236,7 @@ kbd { font: 500 .7rem/1 var(--font-ui); letter-spacing: .02em; color: var(--fain
 .msg { min-width: 0; }
 .msg.me { display: grid; justify-items: end; margin-top: 26px; }
 .thread > .msg:first-child { margin-top: 14px; }
-.ubub { max-width: min(82%, 620px); padding: 10px 17px; border-radius: 22px; background: var(--bubble); white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; line-height: 1.55; }
+.ubub { max-width: min(82%, 620px); padding: 10px 17px; border-radius: 22px; background: var(--bubble); color: var(--bubble-ink, inherit); white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; line-height: 1.55; }
 .msg.me.new .ubub, .msg.me.new .ufiles { animation: bubIn .42s var(--spring) both; transform-origin: 100% 100%; }
 [dir="rtl"] .msg.me.new .ubub { transform-origin: 0 100%; }
 @keyframes bubIn { from { opacity: 0; transform: translateY(12px) scale(.94); } }
@@ -504,3 +504,28 @@ html.kb .composer { padding-bottom: 8px; }
   .shimmer { animation: none; color: var(--muted); }
 }
 @media (prefers-reduced-transparency: reduce) { .pop, .cmenu, .tobottom { -webkit-backdrop-filter: none; backdrop-filter: none; } .pop, .cmenu, .tobottom { background: var(--modal); } }
+
+/* ===== 0.2.3: the chat feels like the ChatGPT app (owner, 2026-12-17) ===== */
+/* waiting = one soft blue dot that breathes */
+.waiting { gap: 12px; min-height: 28px; }
+.waiting .dot { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); flex: none; animation: dotBreath 1.25s ease-in-out infinite; }
+.waiting .shimmer:empty { display: none; }
+@keyframes dotBreath { 0%, 100% { transform: scale(.78); opacity: .75; } 50% { transform: scale(1.08); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .waiting .dot { animation: none; } }
+/* answer actions: a calm row of icons, always there on the phone */
+.afoot { gap: 4px; }
+.act.on { color: var(--accent-2); }
+.meta { display: none; }
+/* round, floating header buttons over the content (content passes under a soft fade) */
+@media (max-width: 899px) {
+  .top { background: linear-gradient(var(--bg) 62%, transparent); border-bottom-color: transparent !important; }
+  .top .ib { width: 42px; height: 42px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .top .ib:hover { background: var(--surface-2); }
+  .top .ib svg { width: 20px; height: 20px; }
+}
+/* no small print above the keyboard while typing */
+.kb .disclaimer { display: none !important; }
+/* the user's bubble: a little more air, like the app */
+.ubub { padding: 10px 16px; }
+/* phone: the question copy/edit row takes no room until the bubble is tapped, so the answer sits close, like the app */
+@media (pointer: coarse) { .msg.me:not(.acts-on) .uacts { display: none; } .msg.ai { margin-top: 16px; } }

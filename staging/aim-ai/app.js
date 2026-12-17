@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.2.1 · 2026-12-17";
+const VERSION = "0.2.3 · 2026-12-17";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -33,6 +33,8 @@ const IC = {
   pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   send: '<svg viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5 17.5 11"/></svg>',
   stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
+  speak: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>',
 };
 
 /* ======================================================================================================
@@ -64,7 +66,7 @@ const I18N = {
       { b: "Explain it simply", s: "how a language model learns", p: "Explain in simple words how a language model like AIM AI learns from training." },
       { b: "Help me write", s: "a polite note to cancel a meeting", p: "Write a short, polite message cancelling a meeting tomorrow." },
     ],
-    loadingChat: "Loading the chat…", remove: "Remove", copy: "Copy", copied: "Copied", edit: "Edit", copyAnswer: "Copy answer", regen: "Regenerate",
+    loadingChat: "Loading the chat…", remove: "Remove", copy: "Copy", copied: "Copied", edit: "Edit", copyAnswer: "Copy answer", regen: "Regenerate", readAloud: "Read aloud", stopReading: "Stop reading", share: "Share",
     thinking: "Thinking…", thinkingHard: "Thinking… the Mac is working hard", secs: (n) => `${n}s`,
     thought: (n) => (n === 1 ? "Thought for 1 second" : `Thought for ${n} seconds`), thoughts: "The model's thoughts",
     stopped: "Stopped.", cut: "The answer hit the length limit. Say “continue” to keep going.", tokS: "tok/s", secShort: "s",
@@ -120,7 +122,7 @@ const I18N = {
       { b: "הסבר לי בפשטות", s: "איך מודל שפה לומד", p: "הסבר לי במילים פשוטות איך מודל שפה כמו AIM AI לומד מאימון." },
       { b: "עזרה בכתיבה", s: "הודעה מנומסת לביטול פגישה", p: "נסח לי הודעה קצרה ומנומסת לביטול פגישה מחר, בעברית." },
     ],
-    loadingChat: "טוען את השיחה…", remove: "הסרה", copy: "העתקה", copied: "הועתק", edit: "עריכה", copyAnswer: "העתקת התשובה", regen: "תשובה חדשה",
+    loadingChat: "טוען את השיחה…", remove: "הסרה", copy: "העתקה", copied: "הועתק", edit: "עריכה", copyAnswer: "העתקת התשובה", regen: "תשובה חדשה", readAloud: "הקראה", stopReading: "עצירת ההקראה", share: "שיתוף",
     thinking: "חושב…", thinkingHard: "המודל חושב… (המק עובד קשה)", secs: (n) => `${n} שנ׳`,
     thought: (n) => (n === 1 ? "חשב שנייה אחת" : `חשב ${n} שניות`), thoughts: "המחשבות של המודל",
     stopped: "נעצר.", cut: "התשובה נקטעה — הגיעה לאורך המרבי. אפשר לכתוב ״המשך״.", tokS: "טוקנים/שנ׳", secShort: " שנ׳",
@@ -164,8 +166,11 @@ const keyHtml = (k, shift, bare) => keyLabel(k, shift, bare).split(" ").map((x) 
     const h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
     root.style.setProperty("--app-h", h + "px");
     document.body.style.top = top + "px";
-    root.classList.toggle("kb", !!vv && innerHeight - h > 120);   // the on-screen keyboard is up: no home-bar gap under the composer
+    const kb = !!vv && innerHeight - h > 120;
+    root.classList.toggle("kb", kb);   // the on-screen keyboard is up: no home-bar gap under the composer
+    if (!kb && top) { document.body.style.top = "0px"; scrollTo(0, 0); }   // keyboard gone: never leave the screen shifted
   };
+  addEventListener("focusout", () => [80, 320, 650].forEach((ms) => setTimeout(set, ms)));
   if (vv) { vv.addEventListener("resize", set); vv.addEventListener("scroll", set); }
   addEventListener("resize", set);
   addEventListener("orientationchange", () => [60, 250, 600].forEach((ms) => setTimeout(() => { scrollTo(0, 0); set(); }, ms)));
@@ -483,6 +488,16 @@ document.fonts?.ready.then(layoutEmpty);
 const thread = $("thread"), scroller = $("scroller");
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
 function toBottom(smooth) { scroller.scrollTo({ top: scroller.scrollHeight, behavior: smooth ? "smooth" : "auto" }); }
+/** Like ChatGPT: the question the owner just sent moves to the top of the view and the answer fills the room below it. */
+function turnToTop(smooth) {
+  const ai = thread.querySelector(".msg.ai.last"), me = ai && ai.previousElementSibling;
+  if (!ai || !me || !me.classList.contains("me")) return toBottom();
+  const topGap = (document.getElementById("top") || {}).offsetHeight || 56;
+  ai.style.minHeight = "0px";
+  const room = scroller.clientHeight - topGap - 12 - me.offsetHeight - 40 - (parseFloat(getComputedStyle(thread).paddingBottom) || 0);
+  ai.style.minHeight = Math.max(0, room) + "px";
+  scroller.scrollTo({ top: Math.max(0, me.offsetTop - topGap - 12), behavior: smooth && !reduceMotion ? "smooth" : "auto" });
+}
 scroller.addEventListener("scroll", () => {
   $("toBottom").hidden = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 320;
   $("top").classList.toggle("scrolled", scroller.scrollTop > 4);
@@ -534,7 +549,9 @@ function paintAI(el, m, live) {
   const thinkingNow = live && (open || (!!think && !ans));
   // keep what the owner already sees (open thinking, its scroll) while the answer streams
   let det = body.querySelector(":scope > details.think");
-  if (think || thinkingNow) {
+  const brief = !thinkingNow && m.thinkMs && m.thinkMs < 4000;   // ChatGPT shows nothing for a quick thought
+  const early = thinkingNow && Date.now() - m.ts < 4000;
+  if ((think || thinkingNow) && !brief && !early) {
     if (!det) {
       det = document.createElement("details"); det.className = "think";
       det.innerHTML = `<summary></summary><div class="tbody" dir="auto"></div>`;
@@ -553,11 +570,10 @@ function paintAI(el, m, live) {
 
   let md = body.querySelector(":scope > .md");
   let wait = body.querySelector(":scope > .waiting");
-  if (live && !ans && !think && !open) {
-    if (!wait) { wait = document.createElement("div"); wait.className = "waiting"; wait.innerHTML = `<span class="mk"></span><span class="shimmer"></span><span class="t"></span>`; body.appendChild(wait); }
-    const s = secs(Date.now() - m.ts);
-    wait.children[1].textContent = s > 25 ? t("thinkingHard") : t("thinking");
-    wait.children[2].textContent = t("secs", s);
+  if (live && !ans && (early || (!think && !open))) {
+    if (!wait) { wait = document.createElement("div"); wait.className = "waiting"; wait.innerHTML = `<span class="dot"></span><span class="shimmer"></span>`; body.appendChild(wait); }
+    const s = Math.round((Date.now() - m.ts) / 1000);
+    wait.children[1].textContent = s >= 25 ? t("thinkingHard") : s >= 6 ? t("thinking") : "";
   } else if (wait) wait.remove();
   if (ans) {
     if (!md) { md = document.createElement("div"); md.className = "md"; body.appendChild(md); }
@@ -573,8 +589,9 @@ function paintAI(el, m, live) {
   if (live || (!ans && m.err)) { foot.innerHTML = ""; return; }
   const speed = m.tokens && m.ms ? (m.tokens / (m.ms / 1000)).toFixed(1) : "";
   const meta = [m.ms ? `${(m.ms / 1000).toFixed(1)}${t("secShort")}` : "", speed ? `${speed} ${t("tokS")}` : ""].filter(Boolean).join(" · ");
-  foot.innerHTML = actBtn("copy", t("copyAnswer"), IC.copy) + actBtn("regen", t("regen"), IC.redo) +
-    (meta ? `<span class="meta" title="${esc(m.by || "")}">${meta}</span>` : "");
+  foot.innerHTML = actBtn("copy", t("copyAnswer"), IC.copy) + actBtn("speak", t("readAloud"), IC.speak) +
+    (navigator.share ? actBtn("share", t("share"), IC.share) : "") + actBtn("regen", t("regen"), IC.redo);
+  if (meta) foot.querySelector("[data-a=copy]").title = t("copyAnswer") + "  ·  " + meta + (m.by ? "  ·  " + m.by : "");
   foot.querySelector("[data-a=regen]").hidden = !el.classList.contains("last") || !!busy;
 }
 function errCard(code) {
@@ -604,9 +621,23 @@ thread.addEventListener("click", async (e) => {
   if (!m) return;
   if (a === "copy") { await copyText(splitThink(m).ans); flashDone(b); }
   else if (a === "ucopy") { await copyText(m.content); flashDone(b); }
+  else if (a === "speak") readAloud(b, m);
+  else if (a === "share") { try { await navigator.share({ text: splitThink(m).ans }); } catch (e) { /* closed */ } }
   else if (a === "regen" || a === "retry") regenerate(m);
   else if (a === "edit") startEdit(el, m);
 });
+let reading = null;
+function readAloud(b, m) {
+  const ss = window.speechSynthesis; if (!ss) return;
+  const was = reading; ss.cancel(); if (reading) { reading.classList.remove("on"); reading = null; }
+  if (was === b) return;   // the second tap stops it
+  const text = splitThink(m).ans.replace(/```[\s\S]*?```/g, " ").replace(/\$\$[\s\S]*?\$\$/g, " ").replace(/[#*_`>|$\\]/g, "").replace(/\s+/g, " ").trim();
+  if (!text) return;
+  const u = new SpeechSynthesisUtterance(text.slice(0, 6000));
+  u.lang = /[\u0590-\u05FF]/.test(text) ? "he-IL" : "en-US";
+  u.onend = u.onerror = () => { b.classList.remove("on"); if (reading === b) reading = null; };
+  reading = b; b.classList.add("on"); ss.speak(u);
+}
 const msgOf = (node) => { const el = node.closest(".msg"); return el && cur && cur.messages ? cur.messages.find((x) => x.id === el.dataset.id) : null; };
 function viewFile(f) {
   dialog(f.name, [{ label: t("close"), value: true, cls: "main" }]);
@@ -693,7 +724,8 @@ function send(text, files) {
   cur.messages.push(m);
   cur.updated_at = nowIso();
   freshId = m.id;
-  renderThread(); renderList(); toBottom();
+  renderThread(); renderList();
+  if (coarse.matches && document.activeElement) document.activeElement.blur();
   if (navigator.vibrate && coarse.matches) try { navigator.vibrate(6); } catch (e) {}
   generate(cur);
   return true;
@@ -720,7 +752,7 @@ async function generate(c) {
   const m = { id: uid(), role: "assistant", content: "", think: "", ts: Date.now() };
   c.messages.push(m);
   busy = { chat: c, msg: m, abort: new AbortController() };
-  if (cur === c) { freshId = m.id; thread.appendChild(aiEl(m)); freshId = null; markLast(); toBottom(); }
+  if (cur === c) { freshId = m.id; thread.appendChild(aiEl(m)); freshId = null; markLast(); requestAnimationFrame(() => turnToTop(true)); setTimeout(() => turnToTop(false), 420); }
   paintSend(); renderList();
   let raf = 0, lastPaint = 0, firstAns = 0, finished = false;
   const elNow = () => (cur === c ? thread.querySelector(`.msg[data-id="${m.id}"]`) : null);
@@ -728,9 +760,7 @@ async function generate(c) {
     raf = 0; lastPaint = performance.now();
     if (finished) return;
     const e2 = elNow(); if (!e2) return;
-    const stick = nearBottom();
     paintAI(e2, m, true);
-    if (stick) toBottom();
   };
   const schedule = () => { if (!raf && !finished) raf = requestAnimationFrame(() => (performance.now() - lastPaint > 70 ? paint() : (raf = 0, setTimeout(schedule, 70)))); };
   const tick = setInterval(schedule, 1000);   // the seconds counter keeps moving while the model is silent
@@ -755,7 +785,7 @@ async function generate(c) {
   busy = null;
   c.updated_at = nowIso();
   const e2 = elNow();
-  if (e2) { const stick = nearBottom(); paintAI(e2, m, false); markLast(); if (stick) toBottom(); }
+  if (e2) { paintAI(e2, m, false); markLast(); }
   paintSend(); renderList(); paintPop();
   await persist(c);
 }

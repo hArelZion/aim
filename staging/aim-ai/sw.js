@@ -1,5 +1,5 @@
 /* AIM AI offline: the app itself is cached (opens and shows saved chats without internet; answers need the Mac). */
-const V = "aimai-0.2.1";
+const V = "aimai-0.2.3";
 const SHELL = ["./", "index.html", "app.css", "app.js", "manifest.webmanifest", "vendor/marked.js", "vendor/purify.js", "vendor/hljs.js", "vendor/katex.js", "vendor/katex.css",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon-64.png", "icons/apple-touch-icon.png"];
 const RUNTIME = "aimai-rt";
@@ -26,12 +26,16 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (url.origin !== location.origin || !url.pathname.startsWith(new URL("./", self.registration.scope).pathname)) return;
-  // the app: answer from the cache at once, refresh the cache in the background (new version on the next start)
+  // the app: network first (a new version shows at once), the cache only when offline or the network is slow
   e.respondWith(caches.open(V).then(async (c) => {
-    const hit = await c.match(req, { ignoreSearch: true });
-    const net = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => null);
-    if (hit) { e.waitUntil(net); return hit; }
-    const r = await net;
-    return r || (req.mode === "navigate" ? c.match("index.html") : Response.error());
+    const net = fetch(req, { cache: "no-cache" }).then((r) => { if (r.ok) c.put(req, r.clone()); return r; });
+    const slow = new Promise((res) => setTimeout(res, 3500, null));
+    try {
+      const r = await Promise.race([net, slow]);
+      if (r) return r;
+    } catch (_) {}
+    const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === "navigate" ? await c.match("index.html") : null);
+    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    try { return await net; } catch (_) { return Response.error(); }
   }));
 });
