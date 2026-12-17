@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.2.4 · 2026-12-17";
+const VERSION = "0.2.5 · 2026-12-17";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -171,7 +171,10 @@ let kbOpen = false;
     const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
     const kb = !!vv && coarse.matches && (innerHeight - h > 120 || screen.height - h > 180) && !!document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
     if (h !== lastH) { root.style.setProperty("--app-h", h + "px"); lastH = h; }
-    if (top !== lastTop) { document.body.style.transform = top ? `translate3d(0, ${top}px, 0)` : ""; lastTop = top; }
+    // never push the page down to follow an iOS pan (that moved it twice = the jump when the keyboard opens):
+    // the page is already as tall as the visible area, so the pan is only undone
+    if (top > 0) scrollTo(0, 0);
+    lastTop = top;
     if (kb !== kbOpen) { kbOpen = kb; root.classList.toggle("kb", kb); dispatchEvent(new CustomEvent("aimai-kb", { detail: kb })); }
   };
   const loop = () => { apply(); raf = performance.now() < until ? requestAnimationFrame(loop) : 0; };
