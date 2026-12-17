@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.2.0 · 2026-12-17";
+const VERSION = "0.2.1 · 2026-12-17";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
