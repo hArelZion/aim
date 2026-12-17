@@ -1,9 +1,11 @@
 /* AIM AI — the chat app for our own model (a fine-tune of Qwen3.5-9B, served by llama-server on the Mac home server).
    Vanilla PWA, no build. Backend: the `aimai` edge function on the Mac's Supabase (owner only; streams from the model;
-   stores the chats). Chats are also kept on the device (IndexedDB) so the app opens and reads offline. */
+   stores the chats). Chats are also kept on the device (IndexedDB) so the app opens and reads offline.
+   UI in English by default (LTR); Settings → Language → עברית flips the whole UI to RTL Hebrew (all strings: I18N below).
+   Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.1.0 · 2026-12-17";
+const VERSION = "0.2.0 · 2026-12-17";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -15,42 +17,158 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const nowIso = () => new Date().toISOString();
 const narrow = matchMedia("(max-width: 899px)");
 const app = document.getElementById("app");
+const root = document.documentElement;
 const coarse = matchMedia("(pointer: coarse)");
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
 const IC = {
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   redo: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 5v6h-6"/></svg>',
-  edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
-  chev: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+  edit: '<svg viewBox="0 0 24 24"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L7.5 18.5 4 19.5l1-3.5z"/></svg>',
+  chev: '<svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>',
   pin: '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3zM12 15v6"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',
   pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
-  send: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  send: '<svg viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5 17.5 11"/></svg>',
   stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
 };
+
+/* ======================================================================================================
+   language: one table, English by default, Hebrew flips the UI to RTL (localStorage aimai-lang)
+   ====================================================================================================== */
+const I18N = {
+  en: {
+    chats: "Chats", openMenu: "Open sidebar", closeMenu: "Close sidebar", newChat: "New chat", search: "Search chats",
+    notSignedIn: "Not signed in", signInAim: "Sign in with your AIM account", settings: "Settings",
+    checking: "Checking…", online: "Online", slow: "Slow", offline: "Offline", loadingS: "Loading…", busyS: "Busy",
+    status: "Status", latency: "Response time", lastSpeed: "Last speed", recheck: "Check again", toBottom: "Scroll to the end",
+    greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach a text or code file",
+    hintKey: "Enter to send · Shift+Enter for a new line", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
+    disclaimer: "AIM AI is still learning. Double-check what matters.",
+    dropTitle: "Drop to attach", dropSub: "Text and code files", close: "Close",
+    general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
+    fontSize: "Text size", smaller: "Smaller", larger: "Larger", thinkOpen: "Show thinking expanded", enterSend: "Enter sends the message",
+    personality: "Personalization", personaHint: "What AIM AI should know about you, and how it should answer. Sent with every chat.",
+    personaPh: "For example: I'm in 12th grade. Keep it short, and show every step in math.",
+    personaChips: [["Short and direct", "Keep answers short and to the point."], ["Patient teacher", "Explain like a patient teacher, step by step, with examples."], ["Developer", "I'm a developer. Be technical and give complete, exact code."]],
+    creativity: "Creativity", precise: "Precise", creative: "Creative",
+    account: "Account", signIn: "Sign in", signOut: "Sign out", signedInAs: "Signed in as",
+    acctHint: "The same account as the AIM app. Chats are stored on our own server, the Mac.",
+    shortcuts: "Keyboard shortcuts", data: "Data", deleteAll: "Delete all chats", delete: "Delete",
+    welcomeTitle: "Welcome to AIM AI", signHint: "Sign in with the email and password of your AIM account.", email: "Email", password: "Password",
+    sugg: [
+      { b: "Solve step by step", s: "the equation x² − 5x + 6 = 0", p: "Solve $x^2-5x+6=0$ step by step and check both solutions." },
+      { b: "Write code", s: "a Python function that tests for primes", p: "Write a Python function that checks whether a number is prime, with a short explanation and examples." },
+      { b: "Explain it simply", s: "how a language model learns", p: "Explain in simple words how a language model like AIM AI learns from training." },
+      { b: "Help me write", s: "a polite note to cancel a meeting", p: "Write a short, polite message cancelling a meeting tomorrow." },
+    ],
+    loadingChat: "Loading the chat…", remove: "Remove", copy: "Copy", copied: "Copied", edit: "Edit", copyAnswer: "Copy answer", regen: "Regenerate",
+    thinking: "Thinking…", thinkingHard: "Thinking… the Mac is working hard", secs: (n) => `${n}s`,
+    thought: (n) => (n === 1 ? "Thought for 1 second" : `Thought for ${n} seconds`), thoughts: "The model's thoughts",
+    stopped: "Stopped.", cut: "The answer hit the length limit. Say “continue” to keep going.", tokS: "tok/s", secShort: "s",
+    errs: {
+      offline: ["Our model isn't available right now", "The Mac server isn't answering, or the model hasn't started yet (it is still training). Try again when it's back."],
+      loading: ["The model is loading", "This takes a few moments after the server starts. Try again shortly."],
+      network: ["Can't reach the AIM server", "Check your internet connection and try again."],
+      signin: ["Sign in to your AIM account", "Use the same email and password as the AIM app."],
+      owner: ["This account isn't the owner's", "AIM AI is open to the owner of AIM only."],
+      empty: ["The model didn't write anything", "Try asking again, maybe in other words."],
+      other: ["The model didn't answer this time", "Try again in a moment."],
+    },
+    retry: "Try again", stillAnswering: "One moment, the model is still answering", busyOther: "The model is answering in another chat",
+    stillLoading: "The chat is still loading", cancel: "Cancel", save: "Save", ok: "OK",
+    maxFiles: (n) => `You can attach up to ${n} files`, imgSoon: "Images are coming later. For now the model reads text and code only.",
+    tooBig: "That file is too large (400 KB max)", textOnly: "Only text and code files can be attached",
+    pinned: "Pinned", today: "Today", yesterday: "Yesterday", d7: "Previous 7 days", d30: "Previous 30 days", older: "Older",
+    noResults: "No chats found", emptyList: "Your chats will show up here", options: "Options", rename: "Rename", pin: "Pin to top", unpin: "Unpin",
+    renameQ: "New name for this chat", deleteQ: (t) => `Delete “${t}”?\nThis can't be undone.`,
+    delFail: "Couldn't delete it on the server. Try again when you're online.",
+    loadFailT: "Couldn't load this chat", loadFailS: "The Mac server can't be reached right now.",
+    noServer: "No connection to the AIM server on the Mac.", offNote: "The model isn't running on the Mac right now (it is still training). Your chats are saved and you can read them.",
+    loadingNote: "The model is starting up. This takes a few moments.", busyNote: "The model is answering another request.", slowNote: "The model is answering slowly right now.",
+    signOutQ: "Sign out? This also signs you out of the AIM app on this device.", noChats: "There are no chats to delete",
+    wipeQ: (n) => `Delete all ${n} chats, on the server too?\nThis can't be undone.`, deleteAllBtn: "Delete all",
+    wipeFail: (n) => `${n} chats weren't deleted (no connection)`, wiped: "All chats deleted", signedInToast: "You're signed in",
+    badLogin: "The email or password isn't right.", noConn: "Can't reach the server. Try again.",
+    noStorage: "No access to storage on this device. Chats are kept on the server only.",
+    keys: [["New chat", "O", true], ["Search chats", "K"], ["Show or hide the sidebar", "S", true], ["Settings", ","], ["Keyboard shortcuts", "/"], ["Focus the message box", "Shift Esc", null, true], ["Stop the answer", "Esc", null, true]],
+  },
+  he: {
+    chats: "שיחות", openMenu: "פתיחת התפריט", closeMenu: "סגירת התפריט", newChat: "שיחה חדשה", search: "חיפוש בשיחות",
+    notSignedIn: "לא מחובר", signInAim: "כניסה לחשבון AIM", settings: "הגדרות",
+    checking: "בודק…", online: "זמין", slow: "איטי", offline: "לא זמין", loadingS: "נטען…", busyS: "עסוק",
+    status: "מצב", latency: "זמן תגובה", lastSpeed: "מהירות אחרונה", recheck: "בדוק שוב", toBottom: "לסוף השיחה",
+    greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף קובץ טקסט או קוד",
+    hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
+    disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
+    dropTitle: "שחרר כאן כדי לצרף", dropSub: "קבצי טקסט וקוד", close: "סגירה",
+    general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
+    fontSize: "גודל הכתב", smaller: "קטן יותר", larger: "גדול יותר", thinkOpen: "להציג את החשיבה פתוחה", enterSend: "Enter שולח את ההודעה",
+    personality: "האישיות של המודל", personaHint: "מה AIM AI צריך לדעת עליך, ואיך לענות. נשלח עם כל שיחה.",
+    personaPh: "למשל: אני תלמיד י״ב, תענה קצר ובעברית, ובמתמטיקה תראה כל שלב.",
+    personaChips: [["קצר ולעניין", "תענה קצר ולעניין."], ["מורה סבלני", "תסביר כמו מורה סבלני, צעד אחר צעד, עם דוגמאות."], ["מתכנת", "אני מתכנת. תענה טכני, עם קוד מלא ומדויק."]],
+    creativity: "יצירתיות", precise: "מדויק", creative: "יצירתי",
+    account: "החשבון", signIn: "כניסה", signOut: "יציאה", signedInAs: "מחובר:",
+    acctHint: "אותו חשבון של אפליקציית AIM. השיחות נשמרות בשרת שלנו במק.",
+    shortcuts: "קיצורי מקלדת", data: "נתונים", deleteAll: "מחיקת כל השיחות", delete: "מחיקה",
+    welcomeTitle: "ברוך הבא ל-AIM AI", signHint: "כניסה עם אותו אימייל וסיסמה של אפליקציית AIM.", email: "אימייל", password: "סיסמה",
+    sugg: [
+      { b: "פתור צעד אחר צעד", s: "את המשוואה x² − 5x + 6 = 0", p: "פתור צעד אחר צעד את המשוואה $x^2-5x+6=0$, ובדוק את הפתרונות." },
+      { b: "כתוב לי קוד", s: "פונקציה ב-Python שבודקת מספר ראשוני", p: "כתוב פונקציה ב-Python שבודקת אם מספר הוא ראשוני, עם הסבר קצר ודוגמאות." },
+      { b: "הסבר לי בפשטות", s: "איך מודל שפה לומד", p: "הסבר לי במילים פשוטות איך מודל שפה כמו AIM AI לומד מאימון." },
+      { b: "עזרה בכתיבה", s: "הודעה מנומסת לביטול פגישה", p: "נסח לי הודעה קצרה ומנומסת לביטול פגישה מחר, בעברית." },
+    ],
+    loadingChat: "טוען את השיחה…", remove: "הסרה", copy: "העתקה", copied: "הועתק", edit: "עריכה", copyAnswer: "העתקת התשובה", regen: "תשובה חדשה",
+    thinking: "חושב…", thinkingHard: "המודל חושב… (המק עובד קשה)", secs: (n) => `${n} שנ׳`,
+    thought: (n) => (n === 1 ? "חשב שנייה אחת" : `חשב ${n} שניות`), thoughts: "המחשבות של המודל",
+    stopped: "נעצר.", cut: "התשובה נקטעה — הגיעה לאורך המרבי. אפשר לכתוב ״המשך״.", tokS: "טוקנים/שנ׳", secShort: " שנ׳",
+    errs: {
+      offline: ["המודל שלנו לא זמין כרגע", "השרת במק לא עונה, או שהמודל עוד לא עלה (הוא עדיין באימון). ננסה שוב כשהוא יחזור."],
+      loading: ["המודל נטען עכשיו", "זה לוקח כמה רגעים אחרי שהשרת עולה. נסה שוב בעוד רגע."],
+      network: ["אין חיבור לשרת של AIM", "בדוק את האינטרנט ונסה שוב."],
+      signin: ["צריך להיכנס לחשבון AIM", "אותו אימייל וסיסמה של אפליקציית AIM."],
+      owner: ["החשבון הזה לא של הבעלים", "AIM AI פתוח רק לבעלים של AIM."],
+      empty: ["המודל לא כתב כלום", "נסה לשאול שוב, אולי בניסוח אחר."],
+      other: ["המודל לא ענה הפעם", "נסה שוב בעוד רגע."],
+    },
+    retry: "נסה שוב", stillAnswering: "רגע, המודל עוד עונה", busyOther: "המודל עונה עכשיו בשיחה אחרת",
+    stillLoading: "השיחה עוד נטענת", cancel: "ביטול", save: "שמירה", ok: "אישור",
+    maxFiles: (n) => `אפשר לצרף עד ${n} קבצים`, imgSoon: "תמונות יגיעו בהמשך — כרגע המודל קורא רק טקסט וקוד",
+    tooBig: "קובץ גדול מדי (עד 400KB)", textOnly: "אפשר לצרף רק קבצי טקסט וקוד",
+    pinned: "מוצמדות", today: "היום", yesterday: "אתמול", d7: "7 הימים האחרונים", d30: "30 הימים האחרונים", older: "ישנות יותר",
+    noResults: "לא נמצאו שיחות", emptyList: "השיחות שלך יופיעו כאן", options: "אפשרויות", rename: "שינוי שם", pin: "הצמדה למעלה", unpin: "ביטול הצמדה",
+    renameQ: "שם חדש לשיחה", deleteQ: (t) => `למחוק את השיחה ״${t}״?\nאי אפשר לבטל את זה.`,
+    delFail: "לא הצלחתי למחוק בשרת — נסה שוב כשיש חיבור",
+    loadFailT: "לא הצלחתי לטעון את השיחה", loadFailS: "אין חיבור לשרת במק כרגע.",
+    noServer: "אין חיבור לשרת של AIM במק.", offNote: "המודל לא רץ כרגע על המק (הוא עדיין באימון). השיחות שלך שמורות, ואפשר לקרוא אותן.",
+    loadingNote: "המודל עולה עכשיו — זה לוקח כמה רגעים.", busyNote: "המודל עונה כרגע לבקשה אחרת.", slowNote: "המודל עונה לאט כרגע.",
+    signOutQ: "לצאת מהחשבון? זה מוציא גם מאפליקציית AIM במכשיר הזה.", noChats: "אין שיחות למחוק",
+    wipeQ: (n) => `למחוק את כל ${n} השיחות, גם מהשרת?\nאי אפשר לבטל את זה.`, deleteAllBtn: "מחיקת הכול",
+    wipeFail: (n) => `${n} שיחות לא נמחקו — אין חיבור`, wiped: "כל השיחות נמחקו", signedInToast: "נכנסת לחשבון",
+    badLogin: "האימייל או הסיסמה לא נכונים.", noConn: "אין חיבור לשרת. נסה שוב.",
+    noStorage: "אין גישה לאחסון במכשיר — השיחות יישמרו רק בשרת",
+    keys: [["שיחה חדשה", "O", true], ["חיפוש בשיחות", "K"], ["הצגה או הסתרה של התפריט", "S", true], ["הגדרות", ","], ["קיצורי מקלדת", "/"], ["מעבר לתיבת ההודעה", "Shift Esc", null, true], ["עצירת התשובה", "Esc", null, true]],
+  },
+};
+let LANG = root.lang === "he" ? "he" : "en";
+function t(k, ...a) { const v = I18N[LANG][k] ?? I18N.en[k] ?? k; return typeof v === "function" ? v(...a) : v; }
+const keyLabel = (k, shift, bare) => (bare ? k : (MAC ? "⌘" : "Ctrl") + (shift ? (MAC ? " ⇧" : " Shift") : "") + " " + k);
+const keyHtml = (k, shift, bare) => keyLabel(k, shift, bare).split(" ").map((x) => `<span>${esc(x)}</span>`).join("");
 
 /* ---------- the visible area (keyboard open = smaller), like the AIM app ---------- */
 (function fitViewport() {
   const vv = window.visualViewport;
   const set = () => {
     const h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
-    document.documentElement.style.setProperty("--app-h", h + "px");
+    root.style.setProperty("--app-h", h + "px");
     document.body.style.top = top + "px";
+    root.classList.toggle("kb", !!vv && innerHeight - h > 120);   // the on-screen keyboard is up: no home-bar gap under the composer
   };
   if (vv) { vv.addEventListener("resize", set); vv.addEventListener("scroll", set); }
   addEventListener("resize", set);
   addEventListener("orientationchange", () => [60, 250, 600].forEach((ms) => setTimeout(() => { scrollTo(0, 0); set(); }, ms)));
-  set();
-})();
-/* the chat runs under the glass bar and composer: their heights → --hdr-h / --ftr-h */
-(function glassHeights() {
-  const set = () => {
-    document.documentElement.style.setProperty("--hdr-h", $("top").offsetHeight + "px");
-    document.documentElement.style.setProperty("--ftr-h", $("composer").offsetHeight + "px");
-  };
-  if (window.ResizeObserver) { const ro = new ResizeObserver(set); ro.observe($("top")); ro.observe($("composer")); }
   set();
 })();
 
@@ -61,12 +179,12 @@ const S = (() => {
   try { v = { ...def, ...JSON.parse(localStorage.getItem("aimai-settings") || "{}") }; } catch (e) {}
   return new Proxy(v, { set(o, k, val) { o[k] = val; try { localStorage.setItem("aimai-settings", JSON.stringify(o)); } catch (e) {} return true; } });
 })();
-function applyFont() { document.documentElement.style.setProperty("--fs", S.font + "px"); $("fontVal").textContent = S.font; }
+function applyFont() { root.style.setProperty("--fs", S.font + "px"); $("fontVal").textContent = S.font; }
 applyFont();
 
 /* ---------- small UI helpers ---------- */
 let toastT;
-function toast(msg, ms = 2600) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms); }
+function toast(msg, ms = 2600) { const el = $("toast"); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, ms); }
 let dlgClose = null;
 function dialog(msg, buttons, input) {
   return new Promise((res) => {
@@ -78,7 +196,7 @@ function dialog(msg, buttons, input) {
     document.addEventListener("keydown", onKey, true);
     $("dlgBtns").innerHTML = "";
     for (const b of buttons) {
-      const el = document.createElement("button"); el.textContent = b.label; if (b.cls) el.className = b.cls;
+      const el = document.createElement("button"); el.type = "button"; el.textContent = b.label; if (b.cls) el.className = b.cls;
       el.onclick = () => done(b.value); $("dlgBtns").appendChild(el);
     }
     dlgClose = () => done(null);
@@ -88,11 +206,11 @@ function dialog(msg, buttons, input) {
     if (input !== undefined) setTimeout(() => inp.select(), 40);
   });
 }
-const askText = async (msg, value, ok = "שמירה") => { const r = await dialog(msg, [{ label: "ביטול", value: false, cls: "cancel" }, { label: ok, value: true, cls: "main" }], value); return r.value ? r.text.trim() : null; };
-const confirmBox = async (msg, ok = "אישור", warn = false) => (await dialog(msg, [{ label: "ביטול", value: false, cls: "cancel" }, { label: ok, value: true, cls: warn ? "warn" : "main" }])).value === true;
-async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
-    const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+const askText = async (msg, value, ok = t("save")) => { const r = await dialog(msg, [{ label: t("cancel"), value: false, cls: "cancel" }, { label: ok, value: true, cls: "main" }], value); return r.value ? r.text.trim() : null; };
+const confirmBox = async (msg, ok = t("ok"), warn = false) => (await dialog(msg, [{ label: t("cancel"), value: false, cls: "cancel" }, { label: ok, value: true, cls: warn ? "warn" : "main" }])).value === true;
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
     try { document.execCommand("copy"); } catch (e2) {} ta.remove(); return true;
   }
 }
@@ -121,7 +239,8 @@ function openModal(id) {
   m.hidden = false; closeMenus();
   pushLayer(id, () => { m.hidden = true; });
   m.onclick = (e) => { if (e.target === m) closeModal(id); };
-  setTimeout(() => m.querySelector("input:not([type=checkbox]):not([type=range]), textarea, button")?.focus({ preventScroll: true }), 60);
+  const box = m.querySelector(".mbox"); box.tabIndex = -1;
+  setTimeout(() => { const f = m.querySelector("input:not([type=checkbox]):not([type=range])"); (f && !coarse.matches ? f : box).focus({ preventScroll: true }); }, 60);
 }
 function closeModal(id) { const m = $(id); if (m.hidden) return; m.hidden = true; dropLayer(id); }
 document.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => closeModal(b.closest(".modal").id); });
@@ -153,11 +272,11 @@ const Auth = {
 };
 class AiError extends Error { constructor(code, msg) { super(msg || String(code)); this.code = code; } }
 async function api(body, signal, needAuth = true) {
-  const t = await Auth.token();
-  if (!t && needAuth) throw new AiError(401);
+  const tk = await Auth.token();
+  if (!tk && needAuth) throw new AiError(401);
   let r;
   try {
-    r = await fetch(`${SUPABASE_URL}/functions/v1/${FN}`, { method: "POST", signal, headers: { Authorization: `Bearer ${t || SUPABASE_KEY}`, apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    r = await fetch(`${SUPABASE_URL}/functions/v1/${FN}`, { method: "POST", signal, headers: { Authorization: `Bearer ${tk || SUPABASE_KEY}`, apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch (e) { if (e.name === "AbortError") throw e; throw new AiError(0, "network"); }
   return r;
 }
@@ -205,7 +324,7 @@ const Store = {
       r.onerror = () => rej(r.error);
     });
   },
-  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("chats", mode); const st = t.objectStore("chats"); const out = fn(st); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); },
+  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const tr = db.transaction("chats", mode); const st = tr.objectStore("chats"); const out = fn(st); tr.oncomplete = () => res(out && out.result); tr.onerror = () => rej(tr.error); }); },
   all() { return this.tx("readonly", (s) => s.getAll()); },
   put(c) { const { stale, ...row } = c; return this.tx("readwrite", (s) => s.put(JSON.parse(JSON.stringify(row)))).catch(() => {}); },
   del(id) { return this.tx("readwrite", (s) => s.delete(id)).catch(() => {}); },
@@ -215,6 +334,7 @@ const chats = new Map();       // id → {id, title, pinned, created_at, updated
 let cur = null;                // the open chat (null = a new, empty one)
 let busy = null;               // {chat, msg, abort}
 let lastStatus = { state: "checking" }, lastSpeed = null;
+let freshId = null;            // the message that just arrived (animates in once)
 const openThink = new Map();   // message id → the owner opened/closed its thinking
 
 /* ======================================================================================================
@@ -256,7 +376,7 @@ marked.use({
         const m = /^\$\$([\s\S]+?)\$\$[^\S\n]*(?:\n|$)/.exec(src) || /^\\\[([\s\S]+?)\\\][^\S\n]*(?:\n|$)/.exec(src);
         if (m) return { type: "mathBlock", raw: m[0], text: m[1].trim() };
       },
-      renderer(t) { return `<div class="mathblk"><span class="mathph" data-d="1" data-tex="${esc(t.text)}"></span></div>`; },
+      renderer(tk) { return `<div class="mathblk"><span class="mathph" data-d="1" data-tex="${esc(tk.text)}"></span></div>`; },
     },
     {
       name: "mathInline", level: "inline",
@@ -269,7 +389,7 @@ marked.use({
         m = /^\$(?=[^\s$])((?:\\.|[^\\$\n])*?[^\s\\$])\$(?!\d)/.exec(src);
         if (m) return { type: "mathInline", raw: m[0], text: m[1], display: false };
       },
-      renderer(t) { return `<span class="mathph" data-d="${t.display ? 1 : 0}" data-tex="${esc(t.text)}"></span>`; },
+      renderer(tk) { return `<span class="mathph" data-d="${tk.display ? 1 : 0}" data-tex="${esc(tk.text)}"></span>`; },
     },
   ],
   renderer: {
@@ -282,7 +402,8 @@ marked.use({
   },
 });
 DOMPurify.addHook("afterSanitizeAttributes", (n) => { if (n.tagName === "A") { n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener noreferrer"); } });
-const DIR_SEL = "p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, th, td";   // a list takes one direction (from its first words), so its bullets stay in one line
+const DIR_SEL = "p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote";   // a list takes one direction (from its first words), so its bullets stay in one line
+const majorityDir = (s) => ((s.match(/[\u0590-\u05FF\uFB1D-\uFB4F]/g) || []).length > (s.match(/[A-Za-z]/g) || []).length ? "rtl" : "ltr");   // a table: one direction for all its columns
 function mdInto(el, src, live) {
   let html;
   try { html = DOMPurify.sanitize(marked.parse(String(src || "")), { ADD_ATTR: ["target", "data-tex", "data-d"], FORBID_TAGS: ["style", "form", "input", "button", "iframe"], ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i }); }
@@ -291,19 +412,19 @@ function mdInto(el, src, live) {
   el.querySelectorAll(DIR_SEL).forEach((n) => n.setAttribute("dir", "auto"));
   // after sanitising: our own pieces (copy buttons; KaTeX's trusted output in place of the math placeholders)
   el.querySelectorAll(".mathph").forEach((n) => { n.outerHTML = renderMath(n.getAttribute("data-tex") || "", n.getAttribute("data-d") === "1"); });
-  el.querySelectorAll(".code-h").forEach((h) => h.insertAdjacentHTML("beforeend", `<button class="copybtn" type="button">${IC.copy}<span>העתקה</span></button>`));
-  el.querySelectorAll("table").forEach((t) => { if (!t.parentElement.classList.contains("tablewrap")) { const w = document.createElement("div"); w.className = "tablewrap"; t.replaceWith(w); w.appendChild(t); } });
+  el.querySelectorAll(".code-h").forEach((h) => h.insertAdjacentHTML("beforeend", `<button class="copybtn" type="button">${IC.copy}<span>${t("copy")}</span></button>`));
+  el.querySelectorAll("table").forEach((tb) => { if (!tb.parentElement.classList.contains("tablewrap")) { const w = document.createElement("div"); w.className = "tablewrap"; w.dir = majorityDir(tb.textContent); tb.replaceWith(w); w.appendChild(tb); } });
   if (live) {
     let last = el.lastElementChild;
     while (last && /^(UL|OL|BLOCKQUOTE|LI)$/.test(last.tagName) && last.lastElementChild) last = last.lastElementChild;
-    const cur = document.createElement("span"); cur.className = "cursor";
-    if (last && /^(P|LI|H\d|TD)$/.test(last.tagName)) last.appendChild(cur); else el.appendChild(cur);
+    const c = document.createElement("span"); c.className = "cursor";
+    if (last && /^(P|LI|H\d|TD)$/.test(last.tagName)) last.appendChild(c); else el.appendChild(c);
   }
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".copybtn"); if (!b) return;
   const code = b.closest(".code")?.querySelector("pre code"); if (!code) return;
-  copyText(code.textContent).then(() => flashDone(b, "הועתק"));
+  copyText(code.textContent).then(() => flashDone(b, t("copied")));
 });
 
 /* ---------- thinking: <think>…</think> in the text, or the server's separate reasoning pieces ---------- */
@@ -315,80 +436,45 @@ function splitThink(m) {
   return { think: think.trim(), ans: ans.replace(/^\s+/, ""), open };
 }
 
-
 /* ======================================================================================================
-   empty new chat: drifting copies of the mark (AIM's drifting-letters background, with our mark instead of letters)
+   the empty chat: the mark under one quiet light (CSS: .halo, .hero); on desktop the composer rises to the middle
    ====================================================================================================== */
-const MARK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="44 50 840 840"><g transform="translate(0,930) scale(0.1,-0.1)"><path d="M4630 8514 c-286 -651 -651 -1338 -868 -1634 -177 -241 -394 -462 -632 -646 -111 -86 -263 -184 -575 -371 -409 -245 -606 -366 -1240 -762 -232 -144 -431 -279 -528 -357 -101 -81 -246 -207 -246 -214 0 -3 46 -35 102 -72 56 -36 140 -94 187 -129 47 -34 128 -94 180 -133 141 -104 500 -374 620 -467 58 -45 146 -112 195 -149 50 -38 144 -111 210 -164 216 -172 306 -232 465 -311 210 -105 399 -145 776 -165 583 -31 784 -152 1028 -620 107 -206 219 -488 256 -650 7 -30 15 -50 17 -44 3 10 -43 201 -227 924 -65 255 -118 482 -185 790 -73 340 -183 559 -376 751 -185 184 -457 333 -738 403 -239 60 -418 73 -1156 81 -291 3 -531 7 -532 9 -2 2 160 6 359 9 611 11 982 40 1298 103 519 102 971 290 1635 677 497 289 614 367 745 497 101 99 169 198 216 313 56 138 68 210 68 407 0 156 -4 188 -28 295 -35 149 -81 275 -157 428 -77 153 -144 252 -465 682 -152 205 -263 391 -345 584 l-15 34 -44 -99z M6236 6030 c-228 -36 -397 -130 -596 -330 -226 -226 -453 -561 -792 -1170 -164 -293 -453 -858 -445 -867 2 -1 31 26 65 61 202 211 557 480 800 604 358 184 666 269 1098 302 207 16 663 40 739 39 64 -1 60 -2 -50 -14 -484 -51 -804 -176 -1165 -453 -100 -78 -448 -423 -576 -572 -385 -448 -556 -777 -641 -1225 -21 -114 -27 -780 -11 -1315 l13 -425 83 130 c186 291 838 1266 994 1485 211 299 344 470 474 614 213 234 392 365 1114 817 461 288 741 473 1112 739 l287 204 -224 165 c-243 181 -291 216 -745 549 -500 367 -560 410 -637 456 -82 49 -233 119 -313 146 -158 53 -443 82 -584 60z"/></g></svg>';
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const marks = (() => {
-  const cv = $("marks"), cx = cv.getContext("2d");
-  let on = false, raf = 0, last = 0, w = 0, h = 0, dpr = 1, cell = 34, sprite = null, t0 = performance.now();
-  function size() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const r = cv.getBoundingClientRect(); w = Math.max(1, r.width); h = Math.max(1, r.height);
-    cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cell = w < 600 ? 30 : 36;
+function renderSugg() {
+  $("sugg").innerHTML = t("sugg").map((x, i) => `<button type="button" data-i="${i}" style="--i:${i}"><b>${esc(x.b)}</b><span>${esc(x.s)}</span></button>`).join("");
+}
+$("sugg").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) send(t("sugg")[+b.dataset.i].p, []); });
+function setEmpty(v) {
+  app.classList.toggle("is-empty", v);
+  layoutEmpty();
+}
+/* --hdr-h / --ftr-h: the chat runs under the frosted bar and the composer. Empty + desktop: lift the composer to the
+   middle with the greeting above it (--lift, --wel-top); the light sits behind the mark (--halo-y). */
+function layoutEmpty() {
+  const st = root.style, comp = $("composer"), cb = $("cbox"), chat = $("chat");
+  st.setProperty("--hdr-h", $("top").offsetHeight + "px");
+  st.setProperty("--ftr-h", comp.offsetHeight + "px");
+  const empty = app.classList.contains("is-empty"), H = chat.clientHeight;
+  const hero = $("hero"), em = hero.querySelector(".emblem");
+  if (empty && !narrow.matches && H > 0) {
+    const heroH = hero.offsetHeight, cbH = cb.offsetHeight, below = comp.offsetHeight - cb.offsetTop - cbH;
+    const total = heroH + 34 + cbH + below;
+    const top = Math.max($("top").offsetHeight + 12, Math.round((H - total) / 2 - H * 0.03));
+    const cbTop = top + heroH + 34;
+    st.setProperty("--wel-top", top + "px");
+    st.setProperty("--lift", Math.min(0, Math.round(cbTop - (H - comp.offsetHeight + cb.offsetTop))) + "px");
+    st.setProperty("--halo-y", Math.round(top + (em ? em.offsetTop + em.offsetHeight / 2 : 30)) + "px");
+  } else {
+    st.setProperty("--lift", "0px");
+    if (empty && em && em.offsetParent) {
+      const r = em.getBoundingClientRect(), c = chat.getBoundingClientRect();
+      st.setProperty("--halo-y", Math.round(r.top - c.top + r.height / 2) + "px");
+    } else st.setProperty("--halo-y", Math.round(H * 0.42) + "px");
   }
-  function recolor() {   // the mark drawn once into a small picture in the theme's colour; every frame only stamps it
-    const ink = getComputedStyle(document.documentElement).getPropertyValue("--mark-ink").trim() || "#1b1b21";
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas"); c.width = c.height = 96;
-      c.getContext("2d").drawImage(img, 0, 0, 96, 96); sprite = c;
-      if (on) draw(performance.now());
-    };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(MARK_SVG.replace("<path ", `<path fill="${ink}" `));
-  }
-  const SEED = Math.random() * 1000;   // a new pattern on every visit
-  function hash(i, j, k) { const n = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + SEED) * 43758.5453; return n - Math.floor(n); }
-  function noise(x, y, z) {   // smooth 3D value noise (the same field as AIM's letters)
-    const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), fx = x - i, fy = y - j, fz = z - k;
-    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), ww = fz * fz * (3 - 2 * fz), L = (a, b, f) => a + (b - a) * f;
-    return L(L(L(hash(i, j, k), hash(i + 1, j, k), u), L(hash(i, j + 1, k), hash(i + 1, j + 1, k), u), v),
-             L(L(hash(i, j, k + 1), hash(i + 1, j, k + 1), u), L(hash(i, j + 1, k + 1), hash(i + 1, j + 1, k + 1), u), v), ww) * 2 - 1;
-  }
-  function field(x, y, t) {
-    const dx = noise(x * .04, y * .04, t * .07) * 6, dy = noise(x * .04 + 17, y * .04 + 31, t * .07) * 6;
-    const px = x + dx + t * .9, py = y + dy + Math.sin(t * .13) * 6;
-    return Math.max(-1, Math.min(1, (noise(px * .08, py * .08, t * .22) * .7 + noise(px * .19, py * .19, t * .35) * .3) * 1.3));
-  }
-  function draw(now) {
-    if (!sprite) return;
-    const t = (now - t0) / 1000 * .55;   // slower than the letters: the marks are bigger
-    cx.clearRect(0, 0, w, h);
-    const cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453, g = n - Math.floor(n);   // fixed per-cell grain
-      const v = Math.max(0, Math.min(1, field(i * .55, j * .55, t) * .95 + .5 + (g - .5) * .18));
-      if (v < .3) continue;
-      const s = cell * (.22 + .62 * (v - .3) / .7);
-      const ox = (g - .5) * cell * .3, oy = (((g * 7.3) % 1) - .5) * cell * .3;
-      cx.globalAlpha = .35 + .65 * v;
-      cx.drawImage(sprite, i * cell + cell / 2 + ox - s / 2, j * cell + cell / 2 + oy - s / 2, s, s);
-    }
-    cx.globalAlpha = 1;
-  }
-  function loop(now) {
-    if (!on) return;
-    if (now - last > 33) { last = now; draw(now); }   // ~30 fps, like AIM
-    raf = requestAnimationFrame(loop);
-  }
-  if (window.ResizeObserver) new ResizeObserver(() => { size(); if (on) draw(performance.now()); }).observe(cv);
-  else addEventListener("resize", () => { size(); if (on) draw(performance.now()); });
-  document.addEventListener("visibilitychange", () => { cancelAnimationFrame(raf); if (!document.hidden && on && !reduceMotion) raf = requestAnimationFrame(loop); });
-  size(); recolor();
-  return {
-    recolor,
-    set(v) {
-      app.classList.toggle("is-empty", v);
-      if (v === on) return; on = v; cancelAnimationFrame(raf);
-      if (!on) return;
-      size(); draw(performance.now());
-      if (!reduceMotion) raf = requestAnimationFrame(loop);
-    },
-  };
-})();
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => layoutEmpty()); ro.observe($("top")); ro.observe($("composer")); ro.observe($("chat")); }
+narrow.addEventListener?.("change", layoutEmpty);
+document.fonts?.ready.then(layoutEmpty);
 
 /* ======================================================================================================
    the thread
@@ -396,34 +482,20 @@ const marks = (() => {
 const thread = $("thread"), scroller = $("scroller");
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
 function toBottom(smooth) { scroller.scrollTo({ top: scroller.scrollHeight, behavior: smooth ? "smooth" : "auto" }); }
-scroller.addEventListener("scroll", () => { $("toBottom").hidden = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 320; }, { passive: true });
+scroller.addEventListener("scroll", () => {
+  $("toBottom").hidden = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 320;
+  $("top").classList.toggle("scrolled", scroller.scrollTop > 4);
+}, { passive: true });
 $("toBottom").onclick = () => toBottom(true);
-
-const SUGG = [
-  { b: "פתור צעד אחר צעד", s: "את המשוואה x² − 5x + 6 = 0", p: "פתור צעד אחר צעד את המשוואה $x^2-5x+6=0$, ובדוק את הפתרונות." },
-  { b: "כתוב לי קוד", s: "פונקציה ב-Python שבודקת מספר ראשוני", p: "כתוב פונקציה ב-Python שבודקת אם מספר הוא ראשוני, עם הסבר קצר ודוגמאות." },
-  { b: "הסבר לי בפשטות", s: "איך מודל שפה לומד", p: "הסבר לי במילים פשוטות איך מודל שפה כמו AIM AI לומד מאימון." },
-  { b: "עזרה בכתיבה", s: "הודעה מנומסת לביטול פגישה", p: "נסח לי הודעה קצרה ומנומסת לביטול פגישה מחר, בעברית." },
-];
-function heroHtml() {
-  return `<div class="hero"><div class="glow"><span class="bspark"></span></div><h1>במה אפשר לעזור?</h1><p>AIM AI — המודל שלנו, רץ על השרת שלנו במק.</p>
-    <div class="sugg">${SUGG.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.b)}</b><span>${esc(x.s)}</span></button>`).join("")}</div></div>`;
-}
-thread.addEventListener("click", (e) => {
-  const sb = e.target.closest(".sugg button");
-  if (sb) { send(SUGG[+sb.dataset.i].p, []); }
-});
 
 function renderThread() {
   thread.innerHTML = "";
-  if (!cur || !cur.messages || !cur.messages.length) {
-    if (cur && cur.messages === null) thread.innerHTML = `<div class="loadmsg"><span class="bspark"></span><span class="shimmer">טוען את השיחה…</span></div>`;
-    else thread.innerHTML = heroHtml();
-  } else {
-    cur.messages.forEach((m) => thread.appendChild(m.role === "user" ? userEl(m) : aiEl(m)));
-    markLast();
-  }
-  marks.set(!cur || (Array.isArray(cur.messages) && !cur.messages.length));
+  const empty = !cur || (Array.isArray(cur.messages) && !cur.messages.length);
+  if (cur && cur.messages === null) thread.innerHTML = `<div class="loadmsg"><span class="mk"></span><span class="shimmer">${t("loadingChat")}</span></div>`;
+  else if (!empty) { cur.messages.forEach((m) => thread.appendChild(m.role === "user" ? userEl(m) : aiEl(m))); markLast(); }
+  freshId = null;
+  setEmpty(empty);
+  $("top").classList.toggle("scrolled", !empty && scroller.scrollTop > 4);
   $("ctitle").textContent = cur && cur.title || "";
   document.title = cur && cur.title ? cur.title + " · AIM AI" : "AIM AI";
   paintSend();
@@ -437,18 +509,19 @@ function markLast() {
 const extOf = (n) => (String(n).match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase();
 const fmtSize = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB" : (n / 1048576).toFixed(1) + " MB";
 function fileChip(f, removable, i) {
-  return `<span class="fchip${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><span class="fic">${esc(extOf(f.name).slice(0, 4) || "txt")}</span><span class="fn"><b>${esc(f.name)}</b><small>${fmtSize(f.size || f.text.length)}</small></span>${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="הסרה">✕</button>` : ""}</span>`;
+  return `<span class="fchip${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><span class="fic">${esc(extOf(f.name).slice(0, 4) || "txt")}</span><span class="fn"><b>${esc(f.name)}</b><small>${fmtSize(f.size || f.text.length)}</small></span>${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
 }
+const actBtn = (a, label, icon) => `<button class="act" type="button" data-a="${a}" aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`;
 function userEl(m) {
-  const el = document.createElement("div"); el.className = "msg me"; el.dataset.id = m.id;
+  const el = document.createElement("div"); el.className = "msg me" + (m.id === freshId ? " new" : ""); el.dataset.id = m.id;
   el.innerHTML = (m.files && m.files.length ? `<div class="ufiles">${m.files.map((f, i) => fileChip(f, false, i)).join("")}</div>` : "") +
     (m.content ? `<div class="ubub" dir="auto">${esc(m.content)}</div>` : "") +
-    `<div class="uacts"><button class="act" data-a="ucopy" aria-label="העתקה" title="העתקה">${IC.copy}</button><button class="act" data-a="edit" aria-label="עריכה" title="עריכה">${IC.edit}</button></div>`;
+    `<div class="uacts">${actBtn("ucopy", t("copy"), IC.copy)}${actBtn("edit", t("edit"), IC.edit)}</div>`;
   return el;
 }
 function aiEl(m) {
-  const el = document.createElement("div"); el.className = "msg ai"; el.dataset.id = m.id;
-  el.innerHTML = `<div class="ahead"><span class="bspark"></span><span class="who">AIM AI</span></div><div class="abody"></div><div class="afoot"></div>`;
+  const el = document.createElement("div"); el.className = "msg ai" + (m.id === freshId ? " new" : ""); el.dataset.id = m.id;
+  el.innerHTML = `<div class="abody"></div><div class="afoot"></div>`;
   paintAI(el, m, busy && busy.msg === m);
   return el;
 }
@@ -463,13 +536,13 @@ function paintAI(el, m, live) {
   if (think || thinkingNow) {
     if (!det) {
       det = document.createElement("details"); det.className = "think";
-      det.innerHTML = `<summary></summary><div class="tbody"></div>`;
+      det.innerHTML = `<summary></summary><div class="tbody" dir="auto"></div>`;
       det.open = openThink.has(m.id) ? openThink.get(m.id) : !!S.thinkOpen;
       det.addEventListener("toggle", () => openThink.set(m.id, det.open));
       body.prepend(det);
     }
     const sum = det.querySelector("summary");
-    const label = thinkingNow ? `<span class="shimmer">חושב…</span><span class="t">${secs(Date.now() - m.ts)} שנ׳</span>` : `<span>${m.thinkMs ? (secs(m.thinkMs) === 1 ? "חשב שנייה אחת" : `חשב ${secs(m.thinkMs)} שניות`) : "המחשבות של המודל"}</span>`;
+    const label = thinkingNow ? `<span class="shimmer">${t("thinking")}</span><span class="t">${t("secs", secs(Date.now() - m.ts))}</span>` : `<span>${m.thinkMs ? t("thought", secs(m.thinkMs)) : t("thoughts")}</span>`;
     if (sum.dataset.l !== label) { sum.innerHTML = label + IC.chev; sum.dataset.l = label; }
     const tb = det.querySelector(".tbody");
     const stick = tb.scrollHeight - tb.scrollTop - tb.clientHeight < 30;
@@ -480,41 +553,33 @@ function paintAI(el, m, live) {
   let md = body.querySelector(":scope > .md");
   let wait = body.querySelector(":scope > .waiting");
   if (live && !ans && !think && !open) {
-    if (!wait) { wait = document.createElement("div"); wait.className = "waiting"; body.appendChild(wait); }
+    if (!wait) { wait = document.createElement("div"); wait.className = "waiting"; wait.innerHTML = `<span class="mk"></span><span class="shimmer"></span><span class="t"></span>`; body.appendChild(wait); }
     const s = secs(Date.now() - m.ts);
-    wait.innerHTML = `<span class="shimmer">${s > 25 ? "המודל חושב… (המק עובד קשה)" : "חושב…"}</span><span class="t">${s} שנ׳</span>`;
+    wait.children[1].textContent = s > 25 ? t("thinkingHard") : t("thinking");
+    wait.children[2].textContent = t("secs", s);
   } else if (wait) wait.remove();
   if (ans) {
     if (!md) { md = document.createElement("div"); md.className = "md"; body.appendChild(md); }
     mdInto(md, ans, live);
   } else if (md) md.remove();
 
-  let card = body.querySelector(":scope > .ecard"), note = body.querySelector(":scope > .note");
+  const card = body.querySelector(":scope > .ecard"), note = body.querySelector(":scope > .note");
   if (card) card.remove(); if (note) note.remove();
   if (!live && m.err) body.insertAdjacentHTML("beforeend", errCard(m.err));
-  else if (!live && (m.stopped || m.cut)) body.insertAdjacentHTML("beforeend", `<div class="note">${m.stopped ? "נעצר." : "התשובה נקטעה — הגיעה לאורך המרבי. אפשר לכתוב ״המשך״."}</div>`);
+  else if (!live && (m.stopped || m.cut)) body.insertAdjacentHTML("beforeend", `<div class="note">${m.stopped ? t("stopped") : t("cut")}</div>`);
 
   const foot = el.querySelector(".afoot");
   if (live || (!ans && m.err)) { foot.innerHTML = ""; return; }
   const speed = m.tokens && m.ms ? (m.tokens / (m.ms / 1000)).toFixed(1) : "";
-  const meta = [m.ms ? `${(m.ms / 1000).toFixed(1)} שנ׳` : "", speed ? `${speed} טוקנים/שנ׳` : ""].filter(Boolean).join(" · ");
-  foot.innerHTML = `<button class="act" data-a="copy" aria-label="העתקת התשובה" title="העתקה">${IC.copy}</button>` +
-    `<button class="act" data-a="regen" aria-label="תשובה חדשה" title="תשובה חדשה">${IC.redo}</button>` +
+  const meta = [m.ms ? `${(m.ms / 1000).toFixed(1)}${t("secShort")}` : "", speed ? `${speed} ${t("tokS")}` : ""].filter(Boolean).join(" · ");
+  foot.innerHTML = actBtn("copy", t("copyAnswer"), IC.copy) + actBtn("regen", t("regen"), IC.redo) +
     (meta ? `<span class="meta" title="${esc(m.by || "")}">${meta}</span>` : "");
   foot.querySelector("[data-a=regen]").hidden = !el.classList.contains("last") || !!busy;
 }
 function errCard(code) {
-  const t = {
-    offline: ["המודל שלנו לא זמין כרגע", "השרת במק לא עונה, או שהמודל עוד לא עלה (הוא עדיין באימון). ננסה שוב כשהוא יחזור."],
-    loading: ["המודל נטען עכשיו", "זה לוקח כמה רגעים אחרי שהשרת עולה. נסה שוב בעוד רגע."],
-    network: ["אין חיבור לשרת של AIM", "בדוק את האינטרנט ונסה שוב."],
-    signin: ["צריך להיכנס לחשבון AIM", "אותו אימייל וסיסמה של אפליקציית AIM."],
-    owner: ["החשבון הזה לא של הבעלים", "AIM AI פתוח רק לבעלים של AIM."],
-    empty: ["המודל לא כתב כלום", "נסה לשאול שוב, אולי בניסוח אחר."],
-    other: ["המודל לא ענה הפעם", "נסה שוב בעוד רגע."],
-  }[code] || ["המודל לא ענה הפעם", "נסה שוב בעוד רגע."];
+  const e = t("errs")[code] || t("errs").other;
   const soft = code === "offline" || code === "loading";
-  return `<div class="ecard${soft ? " off" : ""}"><div><b>${t[0]}</b><br>${t[1]}</div><div class="ebtns">${code === "signin" ? `<button class="primary sm" data-a="signin">כניסה</button>` : `<button class="primary sm" data-a="retry">נסה שוב</button>`}</div></div>`;
+  return `<div class="ecard${soft ? " off" : ""}"><div><b>${e[0]}</b><br>${e[1]}</div><div class="ebtns">${code === "signin" ? `<button class="primary sm" type="button" data-a="signin">${t("signIn")}</button>` : `<button class="primary sm" type="button" data-a="retry">${t("retry")}</button>`}</div></div>`;
 }
 function errCode(e) {
   if (!e) return "other";
@@ -529,6 +594,8 @@ function errCode(e) {
 thread.addEventListener("click", async (e) => {
   const v = e.target.closest("[data-view]");
   if (v) { const m = msgOf(v); const f = m && m.files[+v.dataset.view]; if (f) viewFile(f); return; }
+  const bub = e.target.closest(".ubub");
+  if (bub && coarse.matches) { bub.closest(".msg").classList.toggle("acts-on"); return; }   // touch: tap a message for its actions
   const b = e.target.closest("[data-a]"); if (!b) return;
   const el = b.closest(".msg"); const m = msgOf(b);
   const a = b.dataset.a;
@@ -541,16 +608,14 @@ thread.addEventListener("click", async (e) => {
 });
 const msgOf = (node) => { const el = node.closest(".msg"); return el && cur && cur.messages ? cur.messages.find((x) => x.id === el.dataset.id) : null; };
 function viewFile(f) {
-  const d = document.createElement("div");
-  dialog(f.name, [{ label: "סגירה", value: true, cls: "main" }]);
-  const box = $("dlgMsg"); box.innerHTML = `<b dir="ltr">${esc(f.name)}</b><div class="fview"><pre>${esc(f.text.slice(0, 200_000))}</pre></div>`;
-  void d;
+  dialog(f.name, [{ label: t("close"), value: true, cls: "main" }]);
+  $("dlgMsg").innerHTML = `<b dir="ltr">${esc(f.name)}</b><div class="fview"><pre>${esc(f.text.slice(0, 200_000))}</pre></div>`;
 }
 function startEdit(el, m) {
-  if (busy) { toast("רגע, המודל עוד עונה"); return; }
+  if (busy) { toast(t("stillAnswering")); return; }
   const bub = el.querySelector(".ubub"), acts = el.querySelector(".uacts");
   const box = document.createElement("div"); box.className = "editbox";
-  box.innerHTML = `<textarea dir="auto"></textarea><div class="ebtns"><button class="ghost sm" type="button" data-e="x">ביטול</button><button class="primary sm" type="button" data-e="ok">שליחה</button></div>`;
+  box.innerHTML = `<textarea dir="auto"></textarea><div class="ebtns"><button class="ghost sm" type="button" data-e="x">${t("cancel")}</button><button class="primary sm" type="button" data-e="ok">${t("send")}</button></div>`;
   const ta = box.querySelector("textarea"); ta.value = m.content;
   if (bub) bub.replaceWith(box); else el.insertBefore(box, acts);
   acts.hidden = true;
@@ -558,14 +623,14 @@ function startEdit(el, m) {
   ta.addEventListener("input", grow); setTimeout(() => { grow(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 20);
   const cancel = () => renderThread();
   ta.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+    if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cancel(); }
     else if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && (ev.ctrlKey || ev.metaKey || (!coarse.matches && S.enterSend))) { ev.preventDefault(); ok(); }
   });
   const ok = () => {
-    const t = ta.value.trim(); if (!t && !(m.files && m.files.length)) return;
+    const tx = ta.value.trim(); if (!tx && !(m.files && m.files.length)) return;
     const i = cur.messages.indexOf(m);
     cur.messages.splice(i);   // the edited message and everything after it are replaced
-    cur.messages.push({ ...m, id: uid(), content: t, ts: Date.now() });
+    cur.messages.push({ ...m, id: uid(), content: tx, ts: Date.now() });
     cur.updated_at = nowIso();
     renderThread(); toBottom();
     generate(cur);
@@ -574,7 +639,7 @@ function startEdit(el, m) {
   box.querySelector("[data-e=ok]").onclick = ok;
 }
 function regenerate(m) {
-  if (busy) { toast("רגע, המודל עוד עונה"); return; }
+  if (busy) { toast(t("stillAnswering")); return; }
   const i = cur.messages.indexOf(m); if (i < 0) return;
   cur.messages.splice(i);
   renderThread();
@@ -589,11 +654,11 @@ let atts = [];   // [{name, size, text}]
 function autoGrow() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, innerHeight * 0.38) + "px"; }
 function paintSend() {
   const s = $("sendBtn");
-  const mine = busy && busy.chat === cur;
-  s.classList.toggle("stop", !!mine);
-  s.innerHTML = mine ? IC.stop : IC.send;
-  s.setAttribute("aria-label", mine ? "עצירה" : "שליחה");
-  s.title = mine ? "עצירה (Esc)" : "שליחה";
+  const mine = !!(busy && busy.chat === cur);
+  if (s.classList.contains("stop") !== mine) { s.classList.toggle("stop", mine); s.innerHTML = mine ? IC.stop : IC.send; s.classList.remove("pop-in"); void s.offsetWidth; s.classList.add("pop-in"); }
+  else if (!s.firstElementChild) s.innerHTML = IC.send;
+  s.setAttribute("aria-label", mine ? t("stop") : t("send"));
+  s.title = mine ? t("stopEsc") : t("send");
   s.disabled = !mine && (!!busy || (!input.value.trim() && !atts.length));
 }
 input.addEventListener("input", () => { autoGrow(); paintSend(); });
@@ -604,28 +669,31 @@ input.addEventListener("keydown", (e) => {
 $("sendBtn").onclick = () => { if (busy && busy.chat === cur) stopNow(); else sendFromInput(); };
 function stopNow() { if (busy) busy.abort.abort(); }
 function sendFromInput() {
-  const t = input.value.trim();
-  if (!t && !atts.length) return;
-  if (send(t, atts)) { input.value = ""; atts = []; paintAtts(); autoGrow(); }
+  const tx = input.value.trim();
+  if (!tx && !atts.length) return;
+  if (send(tx, atts)) { input.value = ""; atts = []; paintAtts(); autoGrow(); }
 }
 function titleFrom(text, files) {
-  const t = String(text || "").replace(/[`*_#>$\\]/g, "").replace(/\s+/g, " ").trim();
-  if (t) return t.length > 52 ? t.slice(0, 50).replace(/\s+\S*$/, "") + "…" : t;
-  return files && files[0] ? files[0].name : "שיחה חדשה";
+  const s = String(text || "").replace(/[`*_#>$\\]/g, "").replace(/\s+/g, " ").trim();
+  if (s) return s.length > 52 ? s.slice(0, 50).replace(/\s+\S*$/, "") + "…" : s;
+  return files && files[0] ? files[0].name : t("newChat");
 }
 /** Returns true if the message was taken. */
 function send(text, files) {
-  if (busy) { toast(busy.chat === cur ? "רגע, המודל עוד עונה" : "המודל עונה עכשיו בשיחה אחרת"); return false; }
+  if (busy) { toast(busy.chat === cur ? t("stillAnswering") : t("busyOther")); return false; }
   if (!Auth.read()) { needSignIn(); return false; }
   if (!cur) {
-    const t = nowIso();
-    cur = { id: uid(), title: titleFrom(text, files), pinned: false, created_at: t, updated_at: t, messages: [], dirty: true };
+    const now = nowIso();
+    cur = { id: uid(), title: titleFrom(text, files), pinned: false, created_at: now, updated_at: now, messages: [], dirty: true };
     chats.set(cur.id, cur); setHash();
   }
-  if (cur.messages === null) { toast("השיחה עוד נטענת"); return false; }
-  cur.messages.push({ id: uid(), role: "user", content: text, files: files.map((f) => ({ name: f.name, size: f.size, text: f.text })), ts: Date.now() });
+  if (cur.messages === null) { toast(t("stillLoading")); return false; }
+  const m = { id: uid(), role: "user", content: text, files: files.map((f) => ({ name: f.name, size: f.size, text: f.text })), ts: Date.now() };
+  cur.messages.push(m);
   cur.updated_at = nowIso();
+  freshId = m.id;
   renderThread(); renderList(); toBottom();
+  if (navigator.vibrate && coarse.matches) try { navigator.vibrate(6); } catch (e) {}
   generate(cur);
   return true;
 }
@@ -651,8 +719,7 @@ async function generate(c) {
   const m = { id: uid(), role: "assistant", content: "", think: "", ts: Date.now() };
   c.messages.push(m);
   busy = { chat: c, msg: m, abort: new AbortController() };
-  let el = null;
-  if (cur === c) { el = aiEl(m); thread.appendChild(el); markLast(); toBottom(); }
+  if (cur === c) { freshId = m.id; thread.appendChild(aiEl(m)); freshId = null; markLast(); toBottom(); }
   paintSend(); renderList();
   let raf = 0, lastPaint = 0, firstAns = 0, finished = false;
   const elNow = () => (cur === c ? thread.querySelector(`.msg[data-id="${m.id}"]`) : null);
@@ -687,7 +754,7 @@ async function generate(c) {
   busy = null;
   c.updated_at = nowIso();
   const e2 = elNow();
-  if (e2) { paintAI(e2, m, false); markLast(); }
+  if (e2) { const stick = nearBottom(); paintAI(e2, m, false); markLast(); if (stick) toBottom(); }
   paintSend(); renderList(); paintPop();
   await persist(c);
 }
@@ -705,9 +772,9 @@ $("atts").addEventListener("click", (e) => { const b = e.target.closest("[data-r
 $("attachBtn").onclick = () => { $("fileIn").value = ""; $("fileIn").click(); };
 $("fileIn").addEventListener("change", () => addFiles([...$("fileIn").files]));
 async function addFiles(list) {
-  let skipped = [];
+  const skipped = [];
   for (const f of list) {
-    if (atts.length >= MAX_FILES) { toast(`אפשר לצרף עד ${MAX_FILES} קבצים`); break; }
+    if (atts.length >= MAX_FILES) { toast(t("maxFiles", MAX_FILES)); break; }
     if (/^image\//.test(f.type) || /\.(png|jpe?g|gif|webp|heic)$/i.test(f.name)) { skipped.push("img"); continue; }
     if (BIN.test(f.name)) { skipped.push("bin"); continue; }
     if (f.size > MAX_FILE) { skipped.push("big"); continue; }
@@ -717,9 +784,9 @@ async function addFiles(list) {
     atts.push({ name: f.name || "file.txt", size: f.size, text });
   }
   paintAtts();
-  if (skipped.includes("img")) toast("תמונות יגיעו בהמשך — כרגע המודל קורא רק טקסט וקוד");
-  else if (skipped.includes("big")) toast("קובץ גדול מדי (עד 400KB)");
-  else if (skipped.includes("bin")) toast("אפשר לצרף רק קבצי טקסט וקוד");
+  if (skipped.includes("img")) toast(t("imgSoon"));
+  else if (skipped.includes("big")) toast(t("tooBig"));
+  else if (skipped.includes("bin")) toast(t("textOnly"));
   input.focus();
 }
 input.addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); addFiles(fs); } });
@@ -736,14 +803,14 @@ input.addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files 
    ====================================================================================================== */
 const DAY = 86_400_000;
 function groupOf(c) {
-  if (c.pinned) return "מוצמדות";
-  const t = Date.parse(c.updated_at) || 0, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  if (c.pinned) return t("pinned");
+  const ts = Date.parse(c.updated_at) || 0, d0 = new Date(); d0.setHours(0, 0, 0, 0);
   const today = d0.getTime();
-  if (t >= today) return "היום";
-  if (t >= today - DAY) return "אתמול";
-  if (t >= today - 7 * DAY) return "7 הימים האחרונים";
-  if (t >= today - 30 * DAY) return "30 הימים האחרונים";
-  return "ישנות יותר";
+  if (ts >= today) return t("today");
+  if (ts >= today - DAY) return t("yesterday");
+  if (ts >= today - 7 * DAY) return t("d7");
+  if (ts >= today - 30 * DAY) return t("d30");
+  return t("older");
 }
 function renderList() {
   const q = $("searchIn").value.trim().toLowerCase();
@@ -751,17 +818,18 @@ function renderList() {
   if (q) list = list.filter((c) => (c.title || "").toLowerCase().includes(q) || (c.messages || []).some((m) => (m.content || "").toLowerCase().includes(q)));
   list.sort((a, b) => (b.pinned - a.pinned) || (Date.parse(b.updated_at) - Date.parse(a.updated_at)));
   const box = $("clist");
-  if (!list.length) { box.innerHTML = `<div class="cempty">${q ? "לא נמצאו שיחות" : "השיחות שלך יופיעו כאן"}</div>`; return; }
+  if (!list.length) { box.innerHTML = `<div class="cempty">${q ? t("noResults") : t("emptyList")}</div>`; return; }
   let html = "", g = "";
   for (const c of list) {
     const gg = groupOf(c);
     if (gg !== g) { if (g) html += "</div>"; html += `<div class="cgroup"><div class="cgh">${gg}</div>`; g = gg; }
     const live = busy && busy.chat === c;
-    html += `<div class="citem" data-id="${esc(c.id)}" aria-current="${cur === c}"><button class="cbtn" type="button">${c.pinned ? `<svg viewBox="0 0 24 24" class="pin"><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3zM12 15v6"/></svg>` : ""}<span class="ctext">${esc(c.title || "שיחה חדשה")}</span>${live ? '<i class="busy-dot"></i>' : ""}</button><button class="cmore" type="button" aria-label="אפשרויות" aria-expanded="false">${IC.more}</button></div>`;
+    html += `<div class="citem" data-id="${esc(c.id)}" aria-current="${cur === c}"><button class="cbtn" type="button">${c.pinned ? `<svg viewBox="0 0 24 24" class="pin"><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3zM12 15v6"/></svg>` : ""}<span class="ctext">${esc(c.title || t("newChat"))}</span>${live ? '<i class="busy-dot"></i>' : ""}</button><button class="cmore" type="button" aria-label="${t("options")}" aria-expanded="false">${IC.more}</button></div>`;
   }
   box.innerHTML = html + "</div>";
 }
 $("searchIn").addEventListener("input", renderList);
+$("searchIn").addEventListener("keydown", (e) => { if (e.key === "Escape" && $("searchIn").value) { e.stopPropagation(); $("searchIn").value = ""; renderList(); } else if (e.key === "Enter") { const f = $("clist").querySelector(".citem"); if (f) openChat(chats.get(f.dataset.id)); } });
 $("clist").addEventListener("click", (e) => {
   const it = e.target.closest(".citem"); if (!it) return;
   const c = chats.get(it.dataset.id); if (!c) return;
@@ -770,17 +838,18 @@ $("clist").addEventListener("click", (e) => {
 });
 $("clist").addEventListener("dblclick", (e) => { const it = e.target.closest(".citem"); if (it && !coarse.matches) renameChat(chats.get(it.dataset.id)); });
 function closeMenus() {
-  const m = $("cmenu"); if (!m.hidden) { m.hidden = true; document.querySelectorAll('[aria-expanded="true"]').forEach((b) => b.setAttribute("aria-expanded", "false")); dropLayer("menu"); }
+  const m = $("cmenu"); if (!m.hidden) { m.hidden = true; document.querySelectorAll('.cmore[aria-expanded="true"]').forEach((b) => b.setAttribute("aria-expanded", "false")); dropLayer("menu"); }
   if (!$("modelPop").hidden) { $("modelPop").hidden = true; $("modelBtn").setAttribute("aria-expanded", "false"); dropLayer("pop"); }
 }
 function chatMenu(c, btn) {
   closeMenus();
   const m = $("cmenu");
-  m.innerHTML = `<button data-m="rename">${IC.pen}שינוי שם</button><button data-m="pin">${IC.pin}${c.pinned ? "ביטול הצמדה" : "הצמדה למעלה"}</button><button data-m="del" class="warn">${IC.trash}מחיקה</button>`;
+  m.innerHTML = `<button type="button" data-m="rename">${IC.pen}${t("rename")}</button><button type="button" data-m="pin">${IC.pin}${c.pinned ? t("unpin") : t("pin")}</button><button type="button" data-m="del" class="warn">${IC.trash}${t("delete")}</button>`;
   m.hidden = false; btn.setAttribute("aria-expanded", "true");
   const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  const rtl = root.dir === "rtl";
   m.style.top = Math.min(r.bottom + 4, innerHeight - h - 8) + "px";
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+  m.style.left = Math.max(8, Math.min(rtl ? r.left : r.right - w, innerWidth - w - 8)) + "px";
   pushLayer("menu", () => { m.hidden = true; btn.setAttribute("aria-expanded", "false"); });
   m.onclick = (e) => {
     const b = e.target.closest("[data-m]"); if (!b) return;
@@ -796,9 +865,9 @@ document.addEventListener("pointerdown", (e) => {
 });
 async function renameChat(c) {
   if (!c) return;
-  const t = await askText("שם חדש לשיחה", c.title || "");
-  if (t === null || !t || t === c.title) return;
-  c.title = t.slice(0, 120); renderList(); if (cur === c) renderThread();
+  const nt = await askText(t("renameQ"), c.title || "");
+  if (nt === null || !nt || nt === c.title) return;
+  c.title = nt.slice(0, 120); renderList(); if (cur === c) renderThread();
   await Store.put(c);
   apiJson({ op: "aimai-rename", id: c.id, title: c.title }).catch(() => { c.dirty = true; Store.put(c); });
 }
@@ -807,10 +876,10 @@ async function pinChat(c) {
   apiJson({ op: "aimai-pin", id: c.id, pinned: c.pinned }).catch(() => { c.dirty = true; Store.put(c); });
 }
 async function deleteChat(c, quiet) {
-  if (!quiet && !(await confirmBox(`למחוק את השיחה ״${c.title || "שיחה חדשה"}״?\nאי אפשר לבטל את זה.`, "מחיקה", true))) return false;
+  if (!quiet && !(await confirmBox(t("deleteQ", c.title || t("newChat")), t("delete"), true))) return false;
   if (busy && busy.chat === c) stopNow();
   if (c.synced || !c.dirty) {
-    try { await apiJson({ op: "aimai-delete", id: c.id }); } catch (e) { if (e.code !== 404) { toast("לא הצלחתי למחוק בשרת — נסה שוב כשיש חיבור"); return false; } }
+    try { await apiJson({ op: "aimai-delete", id: c.id }); } catch (e) { if (e.code !== 404) { toast(t("delFail")); return false; } }
   }
   chats.delete(c.id); await Store.del(c.id);
   if (cur === c) newChat(); else renderList();
@@ -831,7 +900,7 @@ async function openChat(c) {
         await Store.put(c);
       }
     } catch (e) {
-      if (c.messages === null) { thread.innerHTML = `<div class="ecard off" style="margin-top:18vh"><div><b>לא הצלחתי לטעון את השיחה</b><br>אין חיבור לשרת במק כרגע.</div></div>`; return; }
+      if (c.messages === null) { thread.innerHTML = `<div class="ecard off" style="margin-top:18vh"><div><b>${t("loadFailT")}</b><br>${t("loadFailS")}</div></div>`; return; }
     }
     if (cur === c) { renderThread(); toBottom(); }
   }
@@ -840,9 +909,10 @@ async function openChat(c) {
 function newChat() {
   cur = null; setHash(); atts = []; paintAtts();
   closeDrawer(); renderThread(); renderList();
+  $("sugg").scrollLeft = 0;
   if (!coarse.matches) input.focus();
 }
-$("newChat").onclick = newChat; $("newChat2").onclick = newChat; $("newChat3").onclick = newChat;
+["newChat", "newChat2", "newChat3", "brandBtn"].forEach((id) => { $(id).onclick = newChat; });
 
 /* ---------- saving: the device first, then the server ---------- */
 async function persist(c) {
@@ -886,7 +956,6 @@ async function syncList() {
 /* ======================================================================================================
    the model's status pill
    ====================================================================================================== */
-const STATE_TXT = { online: "זמין", slow: "איטי", offline: "לא זמין", checking: "בודק…" };
 let statusT = null;
 async function checkModel() {
   clearTimeout(statusT);
@@ -900,58 +969,82 @@ async function checkModel() {
 }
 function paintPop() {
   const st = lastStatus.state || "checking";
-  let txt = STATE_TXT[st] || st;
-  if (st === "slow" && lastStatus.why === "loading") txt = "נטען…";
-  if (st === "slow" && lastStatus.why === "busy") txt = "עסוק";
-  for (const [p, t] of [["pill", "pillTxt"], ["pill2", "pill2Txt"]]) { $(p).dataset.state = st; $(t).textContent = txt; }
+  let txt = { online: t("online"), slow: t("slow"), offline: t("offline"), checking: t("checking") }[st] || st;
+  if (st === "slow" && lastStatus.why === "loading") txt = t("loadingS");
+  if (st === "slow" && lastStatus.why === "busy") txt = t("busyS");
+  for (const [p, tx] of [["pill", "pillTxt"], ["pill2", "pill2Txt"]]) { $(p).dataset.state = st; $(tx).textContent = txt; }
+  $("modelBtn").setAttribute("aria-label", "AIM AI · " + txt);
   $("popName").textContent = lastStatus.name || "Qwen3.5-9B · fine-tune";
   $("popMs").textContent = lastStatus.ms != null && st !== "offline" ? lastStatus.ms + " ms" : "—";
-  $("popSpeed").textContent = lastSpeed ? lastSpeed.toFixed(1) + " טוקנים/שנ׳" : "—";
-  $("popNote").textContent = lastStatus.noServer ? "אין חיבור לשרת של AIM במק." :
-    st === "offline" ? "המודל לא רץ כרגע על המק (הוא עדיין באימון). השיחות שלך שמורות, ואפשר לקרוא אותן." :
-    st === "slow" ? (lastStatus.why === "loading" ? "המודל עולה עכשיו — זה לוקח כמה רגעים." : lastStatus.why === "busy" ? "המודל עונה כרגע לבקשה אחרת." : "המודל עונה לאט כרגע.") : "";
+  $("popSpeed").textContent = lastSpeed ? lastSpeed.toFixed(1) + " " + t("tokS") : "—";
+  $("popNote").textContent = lastStatus.noServer ? t("noServer") :
+    st === "offline" ? t("offNote") :
+    st === "slow" ? (lastStatus.why === "loading" ? t("loadingNote") : lastStatus.why === "busy" ? t("busyNote") : t("slowNote")) : "";
+}
+function placePop() {
+  const p = $("modelPop"), tr = $("top").getBoundingClientRect(), br = $("modelBtn").getBoundingClientRect(), pw = p.offsetWidth;
+  let x = narrow.matches ? br.left + br.width / 2 - pw / 2 : root.dir === "rtl" ? br.right - pw : br.left;
+  p.style.left = Math.round(Math.max(8, Math.min(x - tr.left, tr.width - pw - 8))) + "px";
 }
 $("modelBtn").onclick = () => {
   const p = $("modelPop");
   if (!p.hidden) { closeMenus(); return; }
   closeMenus();
-  const tr = $("top").getBoundingClientRect(), br = $("modelBtn").getBoundingClientRect();
-  p.style.insetInlineStart = Math.max(8, tr.right - br.right) + "px";
   p.hidden = false; $("modelBtn").setAttribute("aria-expanded", "true");
+  paintPop(); placePop();
   pushLayer("pop", () => { p.hidden = true; $("modelBtn").setAttribute("aria-expanded", "false"); });
-  paintPop();
 };
 $("popRecheck").onclick = () => { lastStatus = { ...lastStatus, state: "checking" }; paintPop(); checkModel(); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkModel(); syncList(); } });
 addEventListener("online", () => { checkModel(); syncList(); });
 
 /* ======================================================================================================
-   sidebar / drawer
+   sidebar (desktop) / push drawer that follows the finger (phone)
    ====================================================================================================== */
 function openDrawer() { if (app.classList.contains("drawer")) return; app.classList.add("drawer"); pushLayer("drawer", () => app.classList.remove("drawer")); }
 function closeDrawer() { if (!app.classList.contains("drawer")) return; app.classList.remove("drawer"); dropLayer("drawer"); }
 function paintSide() { app.classList.toggle("side-hidden", !narrow.matches && !!S.sideHidden); }
-$("sideOpen").onclick = () => { if (narrow.matches) openDrawer(); else { S.sideHidden = false; paintSide(); } };
-$("sideClose").onclick = () => { if (narrow.matches) closeDrawer(); else { S.sideHidden = true; paintSide(); } };
+function toggleSide(show) {
+  if (narrow.matches) { if (show ?? !app.classList.contains("drawer")) openDrawer(); else closeDrawer(); }
+  else { S.sideHidden = !(show ?? !!S.sideHidden); paintSide(); }
+}
+$("sideOpen").onclick = () => toggleSide(true);
+$("sideClose").onclick = () => toggleSide(false);
 $("scrim").onclick = closeDrawer;
 narrow.addEventListener?.("change", () => { closeDrawer(); paintSide(); });
 paintSide();
 (function swipe() {
-  let x0 = null, y0 = 0, mode = "";
+  let x0 = null, y0 = 0, w = 1, from = 0, drag = false, p = 0, lastX = 0, lastT = 0, vx = 0;
+  const dir = () => (root.dir === "rtl" ? -1 : 1);
+  const blocked = (el) => el.closest(".code pre, .tablewrap, .katex-display, .sugg, .modal, .dlg, .cmenu, .pop, .fview, textarea, input");
   addEventListener("touchstart", (e) => {
-    if (!narrow.matches || e.touches.length !== 1) return;
-    const t = e.touches[0];
-    if (app.classList.contains("drawer")) { mode = "close"; x0 = t.clientX; y0 = t.clientY; }
-    else if (t.clientX > innerWidth - 24) { mode = "open"; x0 = t.clientX; y0 = t.clientY; }
+    if (!narrow.matches || e.touches.length !== 1 || blocked(e.target) || layers.some((l) => l.name !== "drawer")) return;
+    const tt = e.touches[0]; x0 = lastX = tt.clientX; y0 = tt.clientY; lastT = e.timeStamp; vx = 0; drag = false;
+    from = app.classList.contains("drawer") ? 1 : 0; w = $("side").offsetWidth || 300;
   }, { passive: true });
   addEventListener("touchmove", (e) => {
     if (x0 === null) return;
-    const t = e.touches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
-    if (dy > 40) { x0 = null; return; }
-    if (mode === "open" && dx < -50) { openDrawer(); x0 = null; }
-    if (mode === "close" && dx > 60) { closeDrawer(); x0 = null; }
+    const tt = e.touches[0], dx = (tt.clientX - x0) * dir(), dy = tt.clientY - y0;
+    if (!drag) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { x0 = null; return; }
+      if (Math.abs(dx) < 10) return;
+      if ((from === 0 && dx < 0) || (from === 1 && dx > 0)) { x0 = null; return; }
+      drag = true; app.classList.add("dragging");
+    }
+    p = Math.max(0, Math.min(1, from + dx / w));
+    app.style.setProperty("--p", p.toFixed(4));
+    const dt = Math.max(1, e.timeStamp - lastT); vx = ((tt.clientX - lastX) * dir()) / dt; lastX = tt.clientX; lastT = e.timeStamp;
   }, { passive: true });
-  addEventListener("touchend", () => { x0 = null; }, { passive: true });
+  const end = () => {
+    if (x0 === null) return; x0 = null;
+    if (!drag) return;
+    drag = false;
+    const open = Math.abs(vx) > 0.45 ? vx > 0 : p > 0.5;
+    app.classList.remove("dragging"); app.style.removeProperty("--p");
+    if (open) openDrawer(); else closeDrawer();
+  };
+  addEventListener("touchend", end, { passive: true });
+  addEventListener("touchcancel", end, { passive: true });
 })();
 
 /* ======================================================================================================
@@ -959,11 +1052,11 @@ paintSide();
    ====================================================================================================== */
 function paintAccount() {
   const em = Auth.email();
-  $("acctName").textContent = em || "לא מחובר";
-  $("acctSub").textContent = em ? "הגדרות" : "כניסה לחשבון AIM";
+  $("acctName").textContent = em || t("notSignedIn");
+  $("acctSub").textContent = em ? t("settings") : t("signInAim");
   $("avatar").textContent = em ? em[0].toUpperCase() : "?";
-  $("acctTxt").innerHTML = em ? `מחובר: <bdi dir="ltr">${esc(em)}</bdi>` : "לא מחובר";
-  $("acctBtn").textContent = em ? "יציאה" : "כניסה";
+  $("acctTxt").innerHTML = em ? `${t("signedInAs")} <bdi dir="ltr">${esc(em)}</bdi>` : t("notSignedIn");
+  $("acctBtn").textContent = em ? t("signOut") : t("signIn");
 }
 function paintSettings() {
   paintAccount(); applyFont();
@@ -972,7 +1065,11 @@ function paintSettings() {
   $("verTxt").textContent = "AIM AI " + VERSION;
   $("hintKey").hidden = !S.enterSend;
 }
-$("acctRow").onclick = () => { closeDrawer(); if (Auth.email()) { paintSettings(); openModal("setModal"); } else needSignIn(); };
+function openSettings(scrollTo) {
+  closeDrawer(); paintSettings(); openModal("setModal");
+  if (scrollTo) setTimeout(() => $(scrollTo).scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" }), 120);
+}
+$("acctRow").onclick = () => { closeDrawer(); if (Auth.email()) openSettings(); else needSignIn(); };
 $("fontMinus").onclick = () => { S.font = Math.max(13, S.font - 1); applyFont(); };
 $("fontPlus").onclick = () => { S.font = Math.min(22, S.font + 1); applyFont(); };
 $("thinkOpen").onchange = (e) => { S.thinkOpen = e.target.checked; };
@@ -982,17 +1079,17 @@ $("personaChips").onclick = (e) => { const b = e.target.closest("[data-p]"); if 
 $("temp").addEventListener("input", (e) => { S.temp = Number(e.target.value); });
 $("acctBtn").onclick = async () => {
   if (Auth.email()) {
-    if (!(await confirmBox("לצאת מהחשבון? זה מוציא גם מאפליקציית AIM במכשיר הזה.", "יציאה", true))) return;
+    if (!(await confirmBox(t("signOutQ"), t("signOut"), true))) return;
     Auth.write(null); paintAccount();
   } else { closeModal("setModal"); needSignIn(); }
 };
 $("wipeBtn").onclick = async () => {
   const all = [...chats.values()];
-  if (!all.length) { toast("אין שיחות למחוק"); return; }
-  if (!(await confirmBox(`למחוק את כל ${all.length} השיחות, גם מהשרת?\nאי אפשר לבטל את זה.`, "מחיקת הכול", true))) return;
+  if (!all.length) { toast(t("noChats")); return; }
+  if (!(await confirmBox(t("wipeQ", all.length), t("deleteAllBtn"), true))) return;
   let fail = 0;
   for (const c of all) if (!(await deleteChat(c, true))) fail++;
-  toast(fail ? `${fail} שיחות לא נמחקו — אין חיבור` : "כל השיחות נמחקו");
+  toast(fail ? t("wipeFail", fail) : t("wiped"));
 };
 function needSignIn() { $("signErr").hidden = true; $("signEmail").value = Auth.email() || $("signEmail").value; openModal("signModal"); }
 $("signForm").addEventListener("submit", async (e) => {
@@ -1001,24 +1098,42 @@ $("signForm").addEventListener("submit", async (e) => {
   try {
     await Auth.grant("password", { email: $("signEmail").value.trim(), password: $("signPass").value });
     $("signPass").value = "";
-    closeModal("signModal"); paintAccount(); toast("נכנסת לחשבון"); syncList(); checkModel();
+    closeModal("signModal"); paintAccount(); toast(t("signedInToast")); syncList(); checkModel();
   } catch (err) {
-    $("signErr").textContent = err.message === "bad-login" ? "האימייל או הסיסמה לא נכונים." : "אין חיבור לשרת. נסה שוב.";
+    $("signErr").textContent = err.message === "bad-login" ? t("badLogin") : t("noConn");
     $("signErr").hidden = false;
   }
   b.disabled = false;
 });
 
+/* ---------- language: every UI string in one place ---------- */
+function applyLang() {
+  root.lang = LANG; root.dir = LANG === "he" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((n) => { n.placeholder = t(n.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((n) => { const v = t(n.dataset.i18nAria); n.setAttribute("aria-label", v); if (n.tagName === "BUTTON") n.title = v; });
+  document.querySelectorAll("#langSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === LANG)));
+  $("langSeg").setAttribute("aria-label", t("language")); $("themeSeg").setAttribute("aria-label", t("theme"));
+  $("personaChips").innerHTML = t("personaChips").map(([label, p]) => `<button type="button" data-p="${esc(p)}">${esc(label)}</button>`).join("");
+  $("kbdList").innerHTML = t("keys").map(([label, k, shift, bare]) => `<div class="srow"><span>${esc(label)}</span><kbd>${keyHtml(k, shift, bare)}</kbd></div>`).join("");
+  $("kNew").textContent = keyLabel("O", true); $("kSearch").textContent = keyLabel("K");
+  renderSugg();
+}
+function setLang(l) {
+  if (l === LANG) return;
+  LANG = l; try { localStorage.setItem("aimai-lang", l); } catch (e) {}
+  applyLang(); paintAccount(); paintPop(); renderList(); renderThread(); closeMenus();
+}
+document.querySelectorAll("#langSeg button").forEach((b) => { b.onclick = () => setLang(b.dataset.v); });
 
 /* ---------- theme: dark by default; light; or the device's choice ---------- */
 const lightMq = matchMedia("(prefers-color-scheme: light)");
 const themePref = () => { try { return localStorage.getItem("aimai-theme") || "dark"; } catch (e) { return "dark"; } };
 function applyTheme() {
-  const pref = themePref(), t = pref === "system" ? (lightMq.matches ? "light" : "dark") : pref;
-  document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#ffffff" : "#000000";
+  const pref = themePref(), th = pref === "system" ? (lightMq.matches ? "light" : "dark") : pref;
+  root.dataset.theme = th;
+  document.querySelector('meta[name="theme-color"]').content = th === "light" ? "#ffffff" : "#000000";
   document.querySelectorAll("#themeSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === pref)));
-  marks.recolor();
 }
 document.querySelectorAll("#themeSeg button").forEach((b) => { b.onclick = () => { try { localStorage.setItem("aimai-theme", b.dataset.v); } catch (e) {} applyTheme(); }; });
 lightMq.addEventListener?.("change", () => { if (themePref() === "system") applyTheme(); });
@@ -1026,27 +1141,36 @@ applyTheme();
 
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown", (e) => {
-  const k = e.key.toLowerCase();
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (k === "o" || e.code === "KeyO")) { e.preventDefault(); newChat(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (k === "s" || e.code === "KeyS")) { e.preventDefault(); $(app.classList.contains("side-hidden") || narrow.matches ? "sideOpen" : "sideClose").click(); return; }
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && e.shiftKey && (k === "o" || e.code === "KeyO")) { e.preventDefault(); newChat(); return; }
+  if (mod && e.shiftKey && (k === "s" || e.code === "KeyS")) { e.preventDefault(); toggleSide(); return; }
+  if (mod && !e.shiftKey && (k === "k" || e.code === "KeyK")) {
+    e.preventDefault(); closeMenus();
+    if (narrow.matches) openDrawer(); else if (S.sideHidden) toggleSide(true);
+    setTimeout(() => { $("searchIn").focus(); $("searchIn").select(); }, narrow.matches ? 320 : 30); return;
+  }
+  if (mod && (e.key === "," || e.code === "Comma")) { e.preventDefault(); openSettings(); return; }
+  if (mod && (e.key === "/" || e.code === "Slash")) { e.preventDefault(); openSettings("kbdHead"); return; }
+  if (e.key === "Escape" && e.shiftKey) { e.preventDefault(); input.focus(); return; }
   if (e.key === "Escape") {
     if (dlgClose) return;
     if (layers.length) { const top = layers[layers.length - 1]; if (top.name === "menu" || top.name === "pop") closeMenus(); else if (top.name === "drawer") closeDrawer(); else closeModal(top.name); return; }
     if (busy && busy.chat === cur) { stopNow(); return; }
+    if (document.activeElement === $("searchIn")) { $("searchIn").blur(); input.focus(); return; }
   }
-  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !coarse.matches && document.activeElement === document.body && !layers.length) input.focus();
+  if (e.key.length === 1 && !mod && !e.altKey && !coarse.matches && document.activeElement === document.body && !layers.length) input.focus();
 });
 
 /* ======================================================================================================
    start
    ====================================================================================================== */
 (async function start() {
-  $("brandSpark").className = "bspark";
-  try { for (const c of await Store.all()) chats.set(c.id, c); } catch (e) { toast("אין גישה לאחסון במכשיר — השיחות יישמרו רק בשרת"); }
+  applyLang();
+  try { for (const c of await Store.all()) chats.set(c.id, c); } catch (e) { toast(t("noStorage")); }
   const h = (location.hash.match(/^#c=([A-Za-z0-9_-]+)/) || [])[1];
   if (h && chats.has(h)) cur = chats.get(h);
-  paintSettings(); renderList(); renderThread(); toBottom();
-  requestAnimationFrame(() => { const sp = $("splash"); sp.classList.add("gone"); setTimeout(() => sp.remove(), 600); });
+  paintSettings(); paintPop(); renderList(); renderThread(); toBottom();
+  requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.remove("boot"); const sp = $("splash"); sp.classList.add("gone"); setTimeout(() => sp.remove(), 600); }));
   checkModel();
   if (Auth.read()) await syncList(); else setTimeout(needSignIn, 500);
   if (h && !cur && chats.has(h)) openChat(chats.get(h));

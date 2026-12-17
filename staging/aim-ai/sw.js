@@ -1,5 +1,5 @@
 /* AIM AI offline: the app itself is cached (opens and shows saved chats without internet; answers need the Mac). */
-const V = "aimai-0.1.0";
+const V = "aimai-0.2.0";
 const SHELL = ["./", "index.html", "app.css", "app.js", "manifest.webmanifest", "vendor/marked.js", "vendor/purify.js", "vendor/hljs.js", "vendor/katex.js", "vendor/katex.css",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon-64.png", "icons/apple-touch-icon.png"];
 const RUNTIME = "aimai-rt";
