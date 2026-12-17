@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.2.6 · 2026-12-17";
+const VERSION = "0.2.7 · 2026-12-17";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -191,13 +191,15 @@ const kbGuess = () => { const v = +localStorage.getItem("aimai-kbh"); return v >
   if (vv) { vv.addEventListener("resize", () => kick()); vv.addEventListener("scroll", () => kick()); }
   addEventListener("resize", () => kick());
   addEventListener("focusin", () => kick(1100));
-  // the tap that will open the keyboard: shrink the page to where it will be, in the same frame
-  addEventListener("touchstart", (e) => {
+  // the composer got focus (the tap is over, the keyboard is about to come up): make room for it in the same frame,
+  // so the box is already above the keyboard and iOS has nothing to pan. (Never on touchstart: that moves the box
+  // away from under the finger and the tap misses it.)
+  addEventListener("focusin", (e) => {
     const ta = e.target && e.target.closest && e.target.closest(".composer textarea");
-    if (!ta || document.activeElement === ta || !coarse.matches) return;
+    if (!ta || !coarse.matches || kbOpen) return;
     pre = performance.now() + 900;
     lastH = -1; apply(); kick(1300);
-  }, { passive: true, capture: true });
+  }, true);
   addEventListener("focusout", () => kick(1100));
   addEventListener("scroll", () => { if (scrollY) scrollTo(0, 0); kick(); }, { passive: true });   // the page never scrolls: only the chat does
   addEventListener("orientationchange", () => { scrollTo(0, 0); kick(1500); });
