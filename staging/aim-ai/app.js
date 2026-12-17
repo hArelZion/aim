@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.2.8 · 2026-12-17";
+const VERSION = "0.3.0 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -46,10 +46,10 @@ const I18N = {
     notSignedIn: "Not signed in", signInAim: "Sign in with your AIM account", settings: "Settings",
     checking: "Checking…", online: "Online", slow: "Slow", offline: "Offline", loadingS: "Loading…", busyS: "Busy",
     status: "Status", latency: "Response time", lastSpeed: "Last speed", recheck: "Check again", toBottom: "Scroll to the end",
-    greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach a text or code file",
+    greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach photos or files",
     hintKey: "Enter to send · Shift+Enter for a new line", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
-    dropTitle: "Drop to attach", dropSub: "Text and code files", close: "Close",
+    dropTitle: "Drop to attach", dropSub: "Photos, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
     fontSize: "Text size", smaller: "Smaller", larger: "Larger", thinkOpen: "Show thinking expanded", enterSend: "Enter sends the message",
     personality: "Personalization", personaHint: "What AIM AI should know about you, and how it should answer. Sent with every chat.",
@@ -81,8 +81,8 @@ const I18N = {
     },
     retry: "Try again", stillAnswering: "One moment, the model is still answering", busyOther: "The model is answering in another chat",
     stillLoading: "The chat is still loading", cancel: "Cancel", save: "Save", ok: "OK",
-    maxFiles: (n) => `You can attach up to ${n} files`, imgSoon: "Images are coming later. For now the model reads text and code only.",
-    tooBig: "That file is too large (400 KB max)", textOnly: "Only text and code files can be attached",
+    maxFiles: (n) => `You can attach up to ${n} files`, imgBad: "That image could not be opened (try JPEG or PNG)", maxImgs: (n) => `Up to ${n} photos per message`, photo: "Photo",
+    tooBig: "That file is too large (400 KB max)", textOnly: "Photos, text and code files only (PDF and Office files are coming next)",
     pinned: "Pinned", today: "Today", yesterday: "Yesterday", d7: "Previous 7 days", d30: "Previous 30 days", older: "Older",
     noResults: "No chats found", emptyList: "Your chats will show up here", options: "Options", rename: "Rename", pin: "Pin to top", unpin: "Unpin",
     renameQ: "New name for this chat", deleteQ: (t) => `Delete “${t}”?\nThis can't be undone.`,
@@ -102,10 +102,10 @@ const I18N = {
     notSignedIn: "לא מחובר", signInAim: "כניסה לחשבון AIM", settings: "הגדרות",
     checking: "בודק…", online: "זמין", slow: "איטי", offline: "לא זמין", loadingS: "נטען…", busyS: "עסוק",
     status: "מצב", latency: "זמן תגובה", lastSpeed: "מהירות אחרונה", recheck: "בדוק שוב", toBottom: "לסוף השיחה",
-    greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף קובץ טקסט או קוד",
+    greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף תמונות או קבצים",
     hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
-    dropTitle: "שחרר כאן כדי לצרף", dropSub: "קבצי טקסט וקוד", close: "סגירה",
+    dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
     fontSize: "גודל הכתב", smaller: "קטן יותר", larger: "גדול יותר", thinkOpen: "להציג את החשיבה פתוחה", enterSend: "Enter שולח את ההודעה",
     personality: "האישיות של המודל", personaHint: "מה AIM AI צריך לדעת עליך, ואיך לענות. נשלח עם כל שיחה.",
@@ -137,8 +137,8 @@ const I18N = {
     },
     retry: "נסה שוב", stillAnswering: "רגע, המודל עוד עונה", busyOther: "המודל עונה עכשיו בשיחה אחרת",
     stillLoading: "השיחה עוד נטענת", cancel: "ביטול", save: "שמירה", ok: "אישור",
-    maxFiles: (n) => `אפשר לצרף עד ${n} קבצים`, imgSoon: "תמונות יגיעו בהמשך — כרגע המודל קורא רק טקסט וקוד",
-    tooBig: "קובץ גדול מדי (עד 400KB)", textOnly: "אפשר לצרף רק קבצי טקסט וקוד",
+    maxFiles: (n) => `אפשר לצרף עד ${n} קבצים`, imgBad: "לא הצלחתי לפתוח את התמונה (נסה JPEG או PNG)", maxImgs: (n) => `עד ${n} תמונות בהודעה`, photo: "תמונה",
+    tooBig: "קובץ גדול מדי (עד 400KB)", textOnly: "אפשר לצרף תמונות, קבצי טקסט וקוד (PDF וקבצי Office בקרוב)",
     pinned: "מוצמדות", today: "היום", yesterday: "אתמול", d7: "7 הימים האחרונים", d30: "30 הימים האחרונים", older: "ישנות יותר",
     noResults: "לא נמצאו שיחות", emptyList: "השיחות שלך יופיעו כאן", options: "אפשרויות", rename: "שינוי שם", pin: "הצמדה למעלה", unpin: "ביטול הצמדה",
     renameQ: "שם חדש לשיחה", deleteQ: (t) => `למחוק את השיחה ״${t}״?\nאי אפשר לבטל את זה.`,
@@ -559,7 +559,8 @@ function markLast() {
 const extOf = (n) => (String(n).match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase();
 const fmtSize = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB" : (n / 1048576).toFixed(1) + " MB";
 function fileChip(f, removable, i) {
-  return `<span class="fchip${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><span class="fic">${esc(extOf(f.name).slice(0, 4) || "txt")}</span><span class="fn"><b>${esc(f.name)}</b><small>${fmtSize(f.size || f.text.length)}</small></span>${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
+  if (f.img) return `<span class="fchip img${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><img src="${f.img}" alt="${esc(f.name || t("photo"))}" draggable="false">${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
+  return `<span class="fchip${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><span class="fic">${esc(extOf(f.name).slice(0, 4) || "txt")}</span><span class="fn"><b>${esc(f.name)}</b><small>${fmtSize(f.size || (f.text || "").length)}</small></span>${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
 }
 const actBtn = (a, label, icon) => `<button class="act" type="button" data-a="${a}" aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`;
 function userEl(m) {
@@ -674,7 +675,8 @@ function readAloud(b, m) {
 }
 const msgOf = (node) => { const el = node.closest(".msg"); return el && cur && cur.messages ? cur.messages.find((x) => x.id === el.dataset.id) : null; };
 function viewFile(f) {
-  dialog(f.name, [{ label: t("close"), value: true, cls: "main" }]);
+  dialog(f.img ? "" : f.name, [{ label: t("close"), value: true, cls: "main" }]);
+  if (f.img) { $("dlgMsg").innerHTML = `<div class="iview"><img src="${f.img}" alt="${esc(f.name || t("photo"))}"></div>`; return; }
   $("dlgMsg").innerHTML = `<b dir="ltr">${esc(f.name)}</b><div class="fview"><pre>${esc(f.text.slice(0, 200_000))}</pre></div>`;
 }
 function startEdit(el, m) {
@@ -754,7 +756,7 @@ function send(text, files) {
     chats.set(cur.id, cur); setHash();
   }
   if (cur.messages === null) { toast(t("stillLoading")); return false; }
-  const m = { id: uid(), role: "user", content: text, files: files.map((f) => ({ name: f.name, size: f.size, text: f.text })), ts: Date.now() };
+  const m = { id: uid(), role: "user", content: text, files: files.map((f) => (f.img ? { name: f.name, size: f.size, img: f.img, w: f.w, h: f.h } : { name: f.name, size: f.size, text: f.text })), ts: Date.now() };
   cur.messages.push(m);
   cur.updated_at = nowIso();
   freshId = m.id;
@@ -765,20 +767,35 @@ function send(text, files) {
   return true;
 }
 function fence(text) { let f = "```"; while (text.includes(f)) f += "`"; return f; }
-function userContent(m) {
-  const parts = (m.files || []).map((f) => { const fc = fence(f.text); return `Attached file: ${f.name}\n${fc}${extOf(f.name)}\n${f.text}\n${fc}`; });
+/** A user turn for the model: a string, or OpenAI parts (images first, then the text) when it carries photos we still send. */
+function userContent(m, withImgs) {
+  const fs = m.files || [], imgs = fs.filter((f) => f.img);
+  const parts = fs.filter((f) => !f.img).map((f) => { const fc = fence(f.text || ""); return `Attached file: ${f.name}\n${fc}${extOf(f.name)}\n${f.text || ""}\n${fc}`; });
+  if (imgs.length && !withImgs) parts.unshift(`[${imgs.length} photo${imgs.length > 1 ? "s" : ""} attached here earlier, no longer shown]`);
   if (m.content) parts.push(m.content);
-  return parts.join("\n\n");
+  const text = parts.join("\n\n");
+  if (!imgs.length || !withImgs) return text;
+  return [...imgs.map((f) => ({ type: "image_url", image_url: { url: f.img } })), ...(text ? [{ type: "text", text }] : [])];
 }
+const SEND_IMGS = 4;   // only the newest photos travel with each request (the server keeps 4 as well)
+const asParts = (c) => (typeof c === "string" ? (c ? [{ type: "text", text: c }] : []) : c);
+const hasText = (c) => (typeof c === "string" ? !!c.trim() : c.length > 0);
 function historyFor(c, upto) {
+  const msgs = []; for (const m of c.messages) { if (m === upto) break; msgs.push(m); }
+  const withImg = new Set(); let n = 0;
+  for (let k = msgs.length - 1; k >= 0; k--) {
+    const m = msgs[k], k2 = m.role === "user" ? (m.files || []).filter((f) => f.img).length : 0;
+    if (k2 && n + k2 <= SEND_IMGS) { withImg.add(m); n += k2; }
+  }
   const out = [];
-  for (const m of c.messages) {
-    if (m === upto) break;
-    const content = m.role === "user" ? userContent(m) : splitThink(m).ans;
-    if (!content.trim()) continue;
+  for (const m of msgs) {
+    const content = m.role === "user" ? userContent(m, withImg.has(m)) : splitThink(m).ans;
+    if (!hasText(content)) continue;
     const last = out[out.length - 1];
-    if (last && last.role === m.role) last.content += "\n\n" + content;   // never two turns of the same side in a row
-    else out.push({ role: m.role, content });
+    if (last && last.role === m.role) {   // never two turns of the same side in a row
+      if (typeof last.content === "string" && typeof content === "string") last.content += "\n\n" + content;
+      else last.content = [...asParts(last.content), ...asParts(content)];
+    } else out.push({ role: m.role, content });
   }
   return out;
 }
@@ -830,8 +847,25 @@ async function generate(c) {
   await persist(c);
 }
 
-/* ---------- attachments: text and code files (the model reads text only for now) ---------- */
-const MAX_FILE = 400_000, MAX_FILES = 8;
+/* ---------- attachments: photos (shrunk to a JPEG here, read by a vision model) + text and code files ---------- */
+const MAX_FILE = 400_000, MAX_FILES = 8, MAX_IMGS = 4, IMG_SIDE = 1536, IMG_CHARS = 900_000;
+const isImg = (f) => /^image\//.test(f.type) || /\.(png|jpe?g|gif|webp|heic|heif|bmp|avif)$/i.test(f.name || "");
+/** Any photo → a JPEG data URL, longest side <= IMG_SIDE, under ~650 KB (EXIF rotation is applied by the browser). */
+async function shrinkImage(f) {
+  const url = URL.createObjectURL(f);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const w0 = im.naturalWidth, h0 = im.naturalHeight; if (!w0 || !h0) throw new Error("empty");
+    const s = Math.min(1, IMG_SIDE / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+    let q = 0.86, d = cv.toDataURL("image/jpeg", q);
+    while (d.length > IMG_CHARS && q > 0.5) { q -= 0.12; d = cv.toDataURL("image/jpeg", q); }
+    if (!/^data:image\/jpeg;base64,/.test(d)) throw new Error("encode");
+    const name = (f.name && !/^image\.(png|jpe?g)$/i.test(f.name) ? f.name.replace(/\.[a-z0-9]+$/i, "") : "photo-" + new Date().toTimeString().slice(0, 8).replace(/:/g, "")) + ".jpg";
+    return { name, size: Math.round(d.length * 0.75), img: d, w, h };
+  } finally { URL.revokeObjectURL(url); }
+}
 const BIN = /\.(png|jpe?g|gif|webp|heic|bmp|ico|tiff?|mp3|wav|ogg|m4a|mp4|mov|webm|zip|gz|7z|rar|pdf|docx?|xlsx?|pptx?|exe|dll|so|dylib|wasm|woff2?|ttf|otf)$/i;
 function paintAtts() {
   const box = $("atts");
@@ -846,7 +880,11 @@ async function addFiles(list) {
   const skipped = [];
   for (const f of list) {
     if (atts.length >= MAX_FILES) { toast(t("maxFiles", MAX_FILES)); break; }
-    if (/^image\//.test(f.type) || /\.(png|jpe?g|gif|webp|heic)$/i.test(f.name)) { skipped.push("img"); continue; }
+    if (isImg(f)) {
+      if (atts.filter((a) => a.img).length >= MAX_IMGS) { skipped.push("maximg"); continue; }
+      try { atts.push(await shrinkImage(f)); } catch (e) { skipped.push("img"); }
+      continue;
+    }
     if (BIN.test(f.name)) { skipped.push("bin"); continue; }
     if (f.size > MAX_FILE) { skipped.push("big"); continue; }
     let text = "";
@@ -855,7 +893,8 @@ async function addFiles(list) {
     atts.push({ name: f.name || "file.txt", size: f.size, text });
   }
   paintAtts();
-  if (skipped.includes("img")) toast(t("imgSoon"));
+  if (skipped.includes("img")) toast(t("imgBad"));
+  else if (skipped.includes("maximg")) toast(t("maxImgs", MAX_IMGS));
   else if (skipped.includes("big")) toast(t("tooBig"));
   else if (skipped.includes("bin")) toast(t("textOnly"));
   input.focus();
