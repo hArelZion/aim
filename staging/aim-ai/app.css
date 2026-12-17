@@ -161,9 +161,9 @@ kbd { font: 500 .7rem/1 var(--font-ui); letter-spacing: .02em; color: var(--fain
 
 /* ===== top bar: frosted, the chat scrolls under it; a hairline once scrolled ===== */
 .top { position: absolute; top: 0; inset-inline: 0; z-index: 10; display: flex; align-items: center; gap: 2px; height: calc(52px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 6px 0;
-  background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid transparent; transition: border-color .25s, background .3s; }
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .25s, background .3s; }
 .top.scrolled { border-bottom-color: var(--line); }
-.app.is-empty .top { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent; }
+.app.is-empty .top { background: transparent; border-bottom-color: transparent; }
 @media (max-width: 899px) {
   .top .grow, .top .ctitle { display: none; }
   .top .model { margin-inline: auto; }
@@ -283,7 +283,8 @@ kbd { font: 500 .7rem/1 var(--font-ui); letter-spacing: .02em; color: var(--fain
 .md :not(pre) > code { font-family: var(--font-mono); font-size: .86em; color: var(--code-ink); background: var(--code-inline); padding: .12em .38em; border-radius: 6px; direction: ltr; unicode-bidi: isolate; }
 .md .tablewrap { overflow-x: auto; margin: 0 0 1em; border: 1px solid var(--line-2); border-radius: 12px; }
 .md table { border-collapse: collapse; width: 100%; font-size: .92em; }
-.md th, .md td { padding: 9px 13px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.md th, .md td { padding: 9px 13px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.md .tablewrap[dir="rtl"] th, .md .tablewrap[dir="rtl"] td { text-align: right; }   /* cells keep their own bidi (dir=auto: 4 − 10 = … stays LTR), the column alignment follows the table */
 .md th { background: var(--surface); font-weight: 600; color: var(--ink); }
 .md tr:last-child td { border-bottom: 0; }
 .md img { max-width: 100%; border-radius: 10px; }
@@ -502,4 +503,4 @@ html.kb .composer { padding-bottom: 8px; }
   .halo i, .emblem .sheen { animation: none !important; }
   .shimmer { animation: none; color: var(--muted); }
 }
-@media (prefers-reduced-transparency: reduce) { .cbox, .pop, .cmenu, .tobottom, .top { -webkit-backdrop-filter: none; backdrop-filter: none; } .pop, .cmenu, .tobottom { background: var(--modal); } }
+@media (prefers-reduced-transparency: reduce) { .pop, .cmenu, .tobottom { -webkit-backdrop-filter: none; backdrop-filter: none; } .pop, .cmenu, .tobottom { background: var(--modal); } }

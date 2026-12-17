@@ -414,6 +414,7 @@ function mdInto(el, src, live) {
   el.querySelectorAll(".mathph").forEach((n) => { n.outerHTML = renderMath(n.getAttribute("data-tex") || "", n.getAttribute("data-d") === "1"); });
   el.querySelectorAll(".code-h").forEach((h) => h.insertAdjacentHTML("beforeend", `<button class="copybtn" type="button">${IC.copy}<span>${t("copy")}</span></button>`));
   el.querySelectorAll("table").forEach((tb) => { if (!tb.parentElement.classList.contains("tablewrap")) { const w = document.createElement("div"); w.className = "tablewrap"; w.dir = majorityDir(tb.textContent); tb.replaceWith(w); w.appendChild(tb); } });
+  el.querySelectorAll("th, td").forEach((n) => n.setAttribute("dir", "auto"));
   if (live) {
     let last = el.lastElementChild;
     while (last && /^(UL|OL|BLOCKQUOTE|LI)$/.test(last.tagName) && last.lastElementChild) last = last.lastElementChild;
