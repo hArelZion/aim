@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="apple-mobile-web-app-title" content="Neon Slide">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Cyberpunk Neon 2048 Game">
+<meta name="atlas-build" content="58mwfu7dr59cwfzmyg5h">
+<meta name="atlas-kind" content="game">
+<title>Neon Slide - 2048</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0a;
+  --panel: #1a1a1a;
+  --neon-cyan: #00ffea;
+  --neon-pink: #ff00ff;
+  --neon-green: #00ff00;
+  --font-disp: 'Rubik', sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background-color: var(--bg);
+  font-family: var(--font-disp);
+  color: #fff;
+}
+
+/* Background Animated Grid & Glow */
+#bg-canvas {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#fx-canvas {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.game-container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 16px) 16px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+/* HUD */
+header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.logo-area {
+  display: flex;
+  flex-direction: column;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: #fff;
+  text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan);
+  line-height: 1;
+}
+
+.subtitle {
+  font-size: 0.75rem;
+  color: var(--neon-pink);
+  text-shadow: 0 0 8px var(--neon-pink);
+  letter-spacing: 3px;
+  margin-top: 2px;
+}
+
+.scores-wrapper {
+  display: flex;
+  gap: 8px;
+}
+
+.score-box {
+  background: rgba(26, 26, 26, 0.8);
+  border: 1px solid rgba(0, 255, 234, 0.3);
+  border-radius: 8px;
+  padding: 6px 12px;
+  text-align: center;
+  min-width: 75px;
+  box-shadow: 0 0 10px rgba(0, 255, 234, 0.1) inset;
+}
+
+.score-box.pink {
+  border-color: rgba(255, 0, 255, 0.3);
+  box-shadow: 0 0 10px rgba(255, 0, 255, 0.1) inset;
+}
+
+.score-label {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  color: #888;
+  letter-spacing: 1px;
+}
+
+.score-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.score-value.bump {
+  transform: scale(1.25);
+  color: var(--neon-cyan);
+}
+
+.hud-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.icon-btn {
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 0 8px rgba(0,0,0,0.5);
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+/* Play Area / Board */
+.board-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: min(85vw, 420px);
+  max-height: min(85vw, 420px);
+  background: rgba(16, 16, 16, 0.9);
+  border: 2px solid var(--neon-cyan);
+  border-radius: 16px;
+  box-shadow: 0 0 25px rgba(0, 255, 234, 0.25), inset 0 0 25px rgba(0, 255, 234, 0.1);
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 10px;
+  margin: auto 0;
+}
+
+.grid-cell {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  width: 100%;
+  height: 100%;
+}
+
+.piece-layer {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  pointer-events: none;
+}
+
+.tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 1.8rem;
+  border-radius: 8px;
+  transition: transform 0.12s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  will-change: transform, left, top;
+}
+
+.tile-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  box-shadow: inset 0 0 15px rgba(0,0,0,0.6);
+  transition: transform 0.15s ease;
+}
+
+/* Tile Neon Color Schemes */
+.tile-2 { color: var(--neon-cyan); background: rgba(0,255,234,0.1); border: 1px solid var(--neon-cyan); box-shadow: 0 0 10px rgba(0,255,234,0.3), inset 0 0 10px rgba(0,255,234,0.1); text-shadow: 0 0 8px var(--neon-cyan); }
+.tile-4 { color: var(--neon-green); background: rgba(0,255,0,0.1); border: 1px solid var(--neon-green); box-shadow: 0 0 10px rgba(0,255,0,0.3), inset 0 0 10px rgba(0,255,0,0.1); text-shadow: 0 0 8px var(--neon-green); }
+.tile-8 { color: #ffff00; background: rgba(255,255,0,0.12); border: 1px solid #ffff00; box-shadow: 0 0 12px rgba(255,255,0,0.4), inset 0 0 10px rgba(255,255,0,0.15); text-shadow: 0 0 10px #ffff00; }
+.tile-16 { color: #ff9900; background: rgba(255,153,0,0.12); border: 1px solid #ff9900; box-shadow: 0 0 14px rgba(255,153,0,0.4), inset 0 0 10px rgba(255,153,0,0.15); text-shadow: 0 0 10px #ff9900; }
+.tile-32 { color: #ff3300; background: rgba(255,51,0,0.15); border: 1px solid #ff3300; box-shadow: 0 0 16px rgba(255,51,0,0.5), inset 0 0 10px rgba(255,51,0,0.2); text-shadow: 0 0 12px #ff3300; }
+.tile-64 { color: var(--neon-pink); background: rgba(255,0,255,0.15); border: 1px solid var(--neon-pink); box-shadow: 0 0 18px rgba(255,0,255,0.5), inset 0 0 10px rgba(255,0,255,0.2); text-shadow: 0 0 12px var(--neon-pink); }
+.tile-128 { color: #9900ff; background: rgba(153,0,255,0.18); border: 1px solid #9900ff; box-shadow: 0 0 20px rgba(153,0,255,0.6), inset 0 0 12px rgba(153,0,255,0.25); text-shadow: 0 0 14px #9900ff; font-size: 1.5rem; }
+.tile-256 { color: #00ffff; background: rgba(0,255,255,0.2); border: 2px solid #00ffff; box-shadow: 0 0 22px rgba(0,255,255,0.7), inset 0 0 15px rgba(0,255,255,0.3); text-shadow: 0 0 15px #00ffff; font-size: 1.5rem; }
+.tile-512 { color: #00ff88; background: rgba(0,255,136,0.2); border: 2px solid #00ff88; box-shadow: 0 0 24px rgba(0,255,136,0.7), inset 0 0 15px rgba(0,255,136,0.3); text-shadow: 0 0 16px #00ff88; font-size: 1.5rem; }
+.tile-1024 { color: #ff0055; background: rgba(255,0,85,0.22); border: 2px solid #ff0055; box-shadow: 0 0 26px rgba(255,0,85,0.8), inset 0 0 18px rgba(255,0,85,0.35); text-shadow: 0 0 18px #ff0055; font-size: 1.3rem; }
+.tile-2048 { color: #ffffff; background: linear-gradient(135deg, rgba(0,255,234,0.3), rgba(255,0,255,0.3)); border: 2px solid #fff; box-shadow: 0 0 30px #fff, 0 0 15px var(--neon-cyan), inset 0 0 20px rgba(255,255,255,0.5); text-shadow: 0 0 20px #fff, 0 0 10px var(--neon-pink); font-size: 1.3rem; animation: pulse-tile 1.5s infinite alternate; }
+.tile-super { color: #fff; background: radial-gradient(circle, rgba(255,215,0,0.4) 0%, rgba(255,0,0,0.4) 100%); border: 2px solid #ffd700; box-shadow: 0 0 35px #ffd700, inset 0 0 20px #ff0000; text-shadow: 0 0 15px #ffd700; font-size: 1.2rem; }
+
+@keyframes pulse-tile {
+  0% { transform: scale(1); filter: brightness(1); }
+  100% { transform: scale(1.03); filter: brightness(1.2); }
+}
+
+.tile.spawn {
+  animation: spawnAnim 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes spawnAnim {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.tile.merge .tile-inner {
+  animation: mergeAnim 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes mergeAnim {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.22); filter: brightness(1.4); }
+  100% { transform: scale(1); }
+}
+
+/* Footer Instructions / Hint */
+footer {
+  width: 100%;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #666;
+  padding-bottom: 4px;
+  letter-spacing: 0.5px;
+}
+
+/* Overlays */
+.overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.overlay-content {
+  background: rgba(20, 20, 20, 0.95);
+  border: 2px solid var(--neon-pink);
+  border-radius: 20px;
+  padding: 32px 24px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(255, 0, 255, 0.3), inset 0 0 20px rgba(255, 0, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  transform: translateY(20px);
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.overlay.active .overlay-content {
+  transform: translateY(0);
+}
+
+.overlay-title {
+  font-size: 2.2rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 0 10px var(--neon-pink), 0 0 20px var(--neon-pink);
+}
+
+.overlay-desc {
+  font-size: 0.9rem;
+  color: #aaa;
+  line-height: 1.5;
+}
+
+.neon-btn {
+  background: transparent;
+  color: var(--neon-cyan);
+  border: 2px solid var(--neon-cyan);
+  padding: 14px 32px;
+  font-size: 1.1rem;
+  font-weight: 900;
+  font-family: var(--font-disp);
+  text-transform: uppercase;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 0 15px rgba(0, 255, 234, 0.3), inset 0 0 15px rgba(0, 255, 234, 0.1);
+  transition: all 0.2s ease;
+  letter-spacing: 1px;
+  width: 100%;
+}
+
+.neon-btn:hover, .neon-btn:active {
+  background: var(--neon-cyan);
+  color: #000;
+  box-shadow: 0 0 25px var(--neon-cyan), inset 0 0 25px var(--neon-cyan);
+  transform: scale(0.98);
+}
+
+.neon-btn.pink {
+  color: var(--neon-pink);
+  border-color: var(--neon-pink);
+  box-shadow: 0 0 15px rgba(255, 0, 255, 0.3), inset 0 0 15px rgba(255, 0, 255, 0.1);
+}
+.neon-btn.pink:hover, .neon-btn.pink:active {
+  background: var(--neon-pink);
+  color: #000;
+  box-shadow: 0 0 25px var(--neon-pink), inset 0 0 25px var(--neon-pink);
+}
+
+.stats-row {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+.stat-box {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 10px 16px;
+  flex: 1;
+}
+
+.stat-title {
+  font-size: 0.65rem;
+  color: #888;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.stat-val {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #fff;
+}
+</style>
+<script id="atlas-grid">window.AtlasGrid={rect:function(c,l){if(!c||!l)return{x:0,y:0,w:0,h:0};var a=c.getBoundingClientRect(),b=l.getBoundingClientRect(),s=l.offsetWidth?b.width/l.offsetWidth:1;if(!s)s=1;return{x:(a.left-b.left)/s-l.clientLeft,y:(a.top-b.top)/s-l.clientTop,w:a.width/s,h:a.height/s}}};</script>
+<style id="atlas-game-guard">html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<canvas id="fx-canvas"></canvas>
+
+<div class="game-container">
+  <header>
+    <div class="top-bar">
+      <div class="logo-area">
+        <h1>Neon Slide</h1>
+        <div class="subtitle">Cyber 2048</div>
+      </div>
+      <div class="scores-wrapper">
+        <div class="score-box">
+          <div class="score-label">Score</div>
+          <div id="score-val" class="score-value">0</div>
+        </div>
+        <div class="score-box pink">
+          <div class="score-label">Best</div>
+          <div id="best-val" class="score-value">0</div>
+        </div>
+      </div>
+    </div>
+    <div class="top-bar">
+      <div class="hud-buttons">
+        <button id="restart-btn" class="icon-btn" title="Restart">
+          <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <button id="sound-btn" class="icon-btn" title="Toggle Sound">
+          <svg id="sound-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="board-container" class="board-container">
+    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+    <div id="piece-layer" class="piece-layer"></div>
+  </div>
+
+  <footer>
+    Swipe or Arrow Keys to Slide &amp; Merge Tiles
+  </footer>
+</div>
+
+<!-- Start Overlay -->
+<div id="start-overlay" class="overlay active">
+  <div class="overlay-content" style="border-color: var(--neon-cyan); box-shadow: 0 0 40px rgba(0, 255, 234, 0.3);">
+    <div class="overlay-title" style="text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan);">Neon Slide</div>
+    <div class="overlay-desc">Slide glowing tiles on the 4×4 grid. Match numbers to combine them into higher powers. Reach 2048 to conquer the neon night!</div>
+    <button id="play-btn" class="neon-btn">Initialize Game</button>
+  </div>
+</div>
+
+<!-- Game Over / Win Overlay -->
+<div id="end-overlay" class="overlay">
+  <div class="overlay-content" id="end-content">
+    <div id="end-title" class="overlay-title">Game Over</div>
+    <div id="end-desc" class="overlay-desc">The grid is locked in neon deadlock.</div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-title">Final Score</div>
+        <div id="final-score" class="stat-val">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Best Score</div>
+        <div id="final-best" class="stat-val">0</div>
+      </div>
+    </div>
+    <button id="replay-btn" class="neon-btn pink">Play Again</button>
+  </div>
+</div>
+
+<script>
+/* ==========================================================
+   AtlasGrid Helper Implementation (Embedded)
+   ========================================================== */
+window.AtlasGrid = {
+  rect: function(cellEl, layerEl) {
+    const cRect = cellEl.getBoundingClientRect();
+    const lRect = layerEl.getBoundingClientRect();
+    return {
+      x: cRect.left - lRect.left,
+      y: cRect.top - lRect.top,
+      w: cRect.width,
+      h: cRect.height
+    };
+  }
+};
+
+/* ==========================================================
+   Background Animated Grid & Particles Effect
+   ========================================================== */
+(function() {
+  const bgCanvas = document.getElementById('bg-canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  let width, height;
+  function resizeCanvases() {
+    width = bgCanvas.width = fxCanvas.width = window.innerWidth;
+    height = bgCanvas.height = fxCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvases);
+  resizeCanvases();
+
+  // Background grid animation variables
+  let gridOffset = 0;
+  
+  // Particle system for juice effects
+  let particles = [];
+  let floatingTexts = [];
+  let screenShake = { time: 0, intensity: 0 };
+
+  window.NeonFX = {
+    spawnParticles: function(x, y, color, count = 15) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2 + Math.random() * 4,
+          color: color,
+          alpha: 1,
+          decay: 0.02 + Math.random() * 0.03
+        });
+      }
+    },
+    spawnText: function(x, y, text, color) {
+      floatingTexts.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color,
+        alpha: 1,
+        vy: -1.5
+      });
+    },
+    shake: function(intensity = 10, duration = 200) {
+      screenShake.intensity = intensity;
+      screenShake.time = Date.now() + duration;
+    },
+    confetti: function() {
+      for (let i = 0; i < 100; i++) {
+        particles.push({
+          x: width / 2,
+          y: height / 2,
+          vx: (Math.random() - 0.5) * 15,
+          vy: (Math.random() - 0.7) * 15,
+          size: 4 + Math.random() * 6,
+          color: Math.random() > 0.5 ? '#00ffea' : '#ff00ff',
+          alpha: 1,
+          decay: 0.008 + Math.random() * 0.01
+        });
+      }
+    }
+  };
+
+  function drawBackground() {
+    bgCtx.fillStyle = '#0a0a0a';
+    bgCtx.fillRect(0, 0, width, height);
+
+    bgCtx.strokeStyle = 'rgba(0, 255, 234, 0.04)';
+    bgCtx.lineWidth = 1;
+
+    const gridSize = 40;
+    gridOffset = (gridOffset + 0.2) % gridSize;
+
+    bgCtx.beginPath();
+    for (let x = 0; x <= width; x += gridSize) {
+      bgCtx.moveTo(x, 0);
+      bgCtx.lineTo(x, height);
+    }
+    for (let y = gridOffset; y <= height; y += gridSize) {
+      bgCtx.moveTo(0, y);
+      bgCtx.lineTo(width, y);
+    }
+    bgCtx.stroke();
+
+    // Radial gradient glow center
+    const gradient = bgCtx.createRadialGradient(width/2, height/2, 50, width/2, height/2, Math.max(width, height)*0.7);
+    gradient.addColorStop(0, 'rgba(0, 255, 234, 0.03)');
+    gradient.addColorStop(1, 'transparent');
+    bgCtx.fillStyle = gradient;
+    bgCtx.fillRect(0, 0, width, height);
+  }
+
+  function updateAndDrawFX() {
+    fxCtx.clearRect(0, 0, width, height);
+
+    fxCtx.save();
+    if (Date.now() < screenShake.time) {
+      const offsetX = (Math.random() - 0.5) * screenShake.intensity;
+      const offsetY = (Math.random() - 0.5) * screenShake.intensity;
+      fxCtx.translate(offsetX, offsetY);
+    }
+
+    // Update & draw particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      let p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.1; // gravity
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      fxCtx.save();
+      fxCtx.globalAlpha = p.alpha;
+      fxCtx.fillStyle = p.color;
+      fxCtx.shadowBlur = 10;
+      fxCtx.shadowColor = p.color;
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      fxCtx.fill();
+      fxCtx.restore();
+    }
+
+    // Update & draw floating texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      let ft = floatingTexts[i];
+      ft.y += ft.vy;
+      ft.alpha -= 0.02;
+
+      if (ft.alpha <= 0) {
+        floatingTexts.splice(i, 1);
+        continue;
+      }
+
+      fxCtx.save();
+      fxCtx.globalAlpha = ft.alpha;
+      fxCtx.font = 'bold 20px Rubik, sans-serif';
+      fxCtx.fillStyle = ft.color;
+      fxCtx.shadowBlur = 12;
+      fxCtx.shadowColor = ft.color;
+      fxCtx.fillText(ft.text, ft.x, ft.y);
+      fxCtx.restore();
+    }
+
+    fxCtx.restore();
+  }
+
+  function loop() {
+    drawBackground();
+    updateAndDrawFX();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* ==========================================================
+   Web Audio API Sound Synthesizer
+   ========================================================== */
+const SoundFX = {
+  ctx: null,
+  enabled: true,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+  playTone(freq, type, duration, vol = 0.1) {
+    if (!this.enabled) return;
+    this.init();
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch(e) {}
+  },
+  move() {
+    this.playTone(220, 'sine', 0.08, 0.05);
+  },
+  merge(val) {
+    const baseFreq = 300 + Math.min(Math.log2(val) * 100, 800);
+    this.playTone(baseFreq, 'triangle', 0.18, 0.15);
+    if (navigator.vibrate) navigator.vibrate(20);
+  },
+  win() {
+    if (!this.enabled) return;
+    this.init();
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((freq, idx) => {
+      setTimeout(() => {
+        this.playTone(freq, 'sine', 0.3, 0.2);
+      }, idx * 120);
+    });
+    if (navigator.vibrate) navigator.vibrate([50, 50, 50, 100]);
+  },
+  over() {
+    if (!this.enabled) return;
+    this.init();
+    const notes = [300, 250, 200, 150];
+    notes.forEach((freq, idx) => {
+      setTimeout(() => {
+        this.playTone(freq, 'sawtooth', 0.25, 0.15);
+      }, idx * 150);
+    });
+    if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+  }
+};
+
+/* ==========================================================
+   Game Logic & UI Controller (2048)
+   ========================================================== */
+class Game2048 {
+  constructor() {
+    this.gridSize = 4;
+    this.board = [];
+    this.score = 0;
+    this.bestScore = parseInt(localStorage.getItem('neon_slide_best') || '0', 10);
+    this.won = false;
+    this.over = false;
+    this.keepPlaying = false;
+    this.tilesMap = new Map(); // id -> {value, r, c, element, mergedInto}
+    this.nextTileId = 1;
+
+    this.dom = {
+      boardContainer: document.getElementById('board-container'),
+      pieceLayer: document.getElementById('piece-layer'),
+      scoreVal: document.getElementById('score-val'),
+      bestVal: document.getElementById('best-val'),
+      restartBtn: document.getElementById('restart-btn'),
+      soundBtn: document.getElementById('sound-btn'),
+      soundIcon: document.getElementById('sound-icon'),
+      startOverlay: document.getElementById('start-overlay'),
+      playBtn: document.getElementById('play-btn'),
+      endOverlay: document.getElementById('end-overlay'),
+      endTitle: document.getElementById('end-title'),
+      endDesc: document.getElementById('end-desc'),
+      finalScore: document.getElementById('final-score'),
+      finalBest: document.getElementById('final-best'),
+      replayBtn: document.getElementById('replay-btn')
+    };
+
+    this.dom.bestVal.textContent = this.bestScore;
+
+    this.initListeners();
+  }
+
+  initListeners() {
+    this.dom.playBtn.addEventListener('click', () => {
+      SoundFX.init();
+      this.dom.startOverlay.classList.remove('active');
+      this.reset();
+    });
+
+    this.dom.restartBtn.addEventListener('click', () => {
+      SoundFX.playTone(400, 'sine', 0.1, 0.1);
+      this.reset();
+    });
+
+    this.dom.replayBtn.addEventListener('click', () => {
+      SoundFX.playTone(400, 'sine', 0.1, 0.1);
+      this.dom.endOverlay.classList.remove('active');
+      this.reset();
+    });
+
+    this.dom.soundBtn.addEventListener('click', () => {
+      SoundFX.enabled = !SoundFX.enabled;
+      if (SoundFX.enabled) {
+        this.dom.soundIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+        SoundFX.playTone(600, 'sine', 0.1, 0.1);
+      } else {
+        this.dom.soundIcon.innerHTML = '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>';
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      this.renderTilesPositions();
+    });
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (this.dom.startOverlay.classList.contains('active')) return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (this.over) return;
+
+      let moved = false;
+      switch(e.code) {
+        case 'ArrowUp':
+        case 'KeyW':
+          moved = this.move(0); // Up
+          break;
+        case 'ArrowDown':
+        case 'KeyS':
+          moved = this.move(2); // Down
+          break;
+        case 'ArrowLeft':
+        case 'KeyA':
+          moved = this.move(3); // Left
+          break;
+        case 'ArrowRight':
+        case 'KeyD':
+          moved = this.move(1); // Right
+          break;
+      }
+
+      if (moved) {
+        this.afterMove();
+      }
+    });
+
+    // Touch / Pointer swipe controls
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let pointerDown = false;
+
+    const boardEl = this.dom.boardContainer;
+
+    boardEl.addEventListener('pointerdown', (e) => {
+      if (this.dom.startOverlay.classList.contains('active') || this.over) return;
+      pointerDown = true;
+      touchStartX = e.clientX;
+      touchStartY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!pointerDown) return;
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!pointerDown) return;
+      pointerDown = false;
+
+      const dx = e.clientX - touchStartX;
+      const dy = e.clientY - touchStartY;
+      const absDx = Math.abs(dx);
+      const absDy = Math.abs(dy);
+
+      if (Math.max(absDx, absDy) > 30) {
+        let moved = false;
+        if (absDx > absDy) {
+          moved = dx > 0 ? this.move(1) : this.move(3); // Right / Left
+        } else {
+          moved = dy > 0 ? this.move(2) : this.move(0); // Down / Up
+        }
+
+        if (moved) {
+          this.afterMove();
+        }
+      }
+    });
+  }
+
+  reset() {
+    this.board = Array(this.gridSize).fill(null).map(() => Array(this.gridSize).fill(null));
+    this.score = 0;
+    this.won = false;
+    this.over = false;
+    this.keepPlaying = false;
+    this.tilesMap.clear();
+    this.dom.pieceLayer.innerHTML = '';
+
+    this.updateScoreUI();
+
+    // Spawn initial 2 tiles
+    this.spawnRandomTile();
+    this.spawnRandomTile();
+    this.renderTilesPositions();
+  }
+
+  spawnRandomTile() {
+    const emptyCells = [];
+    for (let r = 0; r < this.gridSize; r++) {
+      for (let c = 0; c < this.gridSize; c++) {
+        if (!this.board[r][c]) {
+          emptyCells.push({r, c});
+        }
+      }
+    }
+
+    if (emptyCells.length === 0) return null;
+
+    const {r, c} = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+    const value = Math.random() < 0.9 ? 2 : 4;
+    const tile = {
+      id: this.nextTileId++,
+      value: value,
+      r: r,
+      c: c,
+      mergedInto: null,
+      isNew: true
+    };
+
+    this.board[r][c] = tile;
+    this.tilesMap.set(tile.id, tile);
+    this.createTileDOM(tile);
+    return tile;
+  }
+
+  createTileDOM(tile) {
+    const el = document.createElement('div');
+    el.className = `tile tile-${tile.value} spawn`;
+    if (tile.value > 2048) el.className = `tile tile-super spawn`;
+
+    const inner = document.createElement('div');
+    inner.className = 'tile-inner';
+    inner.textContent = tile.value;
+    el.appendChild(inner);
+
+    this.dom.pieceLayer.appendChild(el);
+    tile.element = el;
+
+    this.positionTileElement(tile);
+
+    setTimeout(() => {
+      el.classList.remove('spawn');
+    }, 200);
+  }
+
+  positionTileElement(tile) {
+    const cellEl = this.dom.boardContainer.children[tile.r * this.gridSize + tile.c];
+    const r = AtlasGrid.rect(cellEl, this.dom.pieceLayer);
+    tile.element.style.width = r.w + 'px';
+    tile.element.style.height = r.h + 'px';
+    tile.element.style.transform = `translate(${r.x}px, ${r.y}px)`;
+  }
+
+  renderTilesPositions() {
+    for (let [id, tile] of this.tilesMap.entries()) {
+      if (tile.element) {
+        this.positionTileElement(tile);
+      }
+    }
+  }
+
+  // Directions: 0: Up, 1: Right, 2: Down, 3: Left
+  move(direction) {
+    let moved = false;
+    
+    // Clear previous merge flags
+    for (let [id, tile] of this.tilesMap.entries()) {
+      tile.mergedInto = null;
+    }
+
+    const vector = this.getVector(direction);
+    const traversals = this.buildTraversals(vector);
+
+    traversals.row.forEach(r => {
+      traversals.col.forEach(c => {
+        const tile = this.board[r][c];
+        if (tile) {
+          const positions = this.findFarthestPosition({r, c}, vector);
+          const next = positions.next;
+
+          // Check for merge condition
+          if (next && this.board[next.r][next.c] && this.board[next.r][next.c].value === tile.value && !this.board[next.r][next.c].mergedInto) {
+            const mergedTile = {
+              id: this.nextTileId++,
+              value: tile.value * 2,
+              r: next.r,
+              c: next.c,
+              mergedInto: null
+            };
+
+            // Update board
+            this.board[tile.r][tile.c] = null;
+            this.board[next.r][next.c] = mergedTile;
+            this.tilesMap.set(mergedTile.id, mergedTile);
+
+            tile.r = next.r;
+            tile.c = next.c;
+            tile.mergedInto = mergedTile.id;
+
+            // Queue removal of old tiles after animation
+            setTimeout(() => {
+              if (tile.element && tile.element.parentNode) tile.element.remove();
+              if (mergedTile.element && mergedTile.element.parentNode) {
+                // update value text & class
+                mergedTile.element.className = `tile tile-${mergedTile.value} merge`;
+                if (mergedTile.value > 2048) mergedTile.element.className = `tile tile-super merge`;
+                mergedTile.element.querySelector('.tile-inner').textContent = mergedTile.value;
+                setTimeout(() => mergedTile.element.classList.remove('merge'), 250);
+              }
+              this.tilesMap.delete(tile.id);
+            }, 120);
+
+            // Create merged tile element if not already
+            this.createMergedTileDOM(mergedTile, tile, next);
+
+            this.score += mergedTile.value;
+            this.updateScoreUI(true);
+
+            // FX Juice
+            const cellEl = this.dom.boardContainer.children[next.r * this.gridSize + next.c];
+            const rect = AtlasGrid.rect(cellEl, this.dom.pieceLayer);
+            NeonFX.spawnParticles(rect.x + rect.w/2, rect.y + rect.h/2, mergedTile.value >= 128 ? '#ff00ff' : '#00ffea', 12);
+            NeonFX.spawnText(rect.x + rect.w/2, rect.y + rect.h/3, `+${mergedTile.value}`, '#00ffea');
+            
+            if (mergedTile.value >= 256) NeonFX.shake(6, 150);
+            SoundFX.merge(mergedTile.value);
+
+            if (mergedTile.value === 2048 && !this.won && !this.keepPlaying) {
+              this.won = true;
+              SoundFX.win();
+              NeonFX.confetti();
+              this.showWinOverlay();
+            }
+
+            moved = true;
+          } else {
+            // Just move to farthest position
+            const target = positions.farthest;
+            if (tile.r !== target.r || tile.c !== target.c) {
+              this.board[tile.r][tile.c] = null;
+              this.board[target.r][target.c] = tile;
+              tile.r = target.r;
+              tile.c = target.c;
+              moved = true;
+            }
+          }
+
+          this.positionTileElement(tile);
+        }
+      });
+    });
+
+    if (moved) {
+      SoundFX.move();
+    }
+
+    return moved;
+  }
+
+  createMergedTileDOM(mergedTile, tile1, next) {
+    const el = document.createElement('div');
+    el.className = `tile tile-${mergedTile.value}`;
+    if (mergedTile.value > 2048) el.className = `tile tile-super`;
+    const inner = document.createElement('div');
+    inner.className = 'tile-inner';
+    inner.textContent = mergedTile.value;
+    el.appendChild(inner);
+
+    this.dom.pieceLayer.appendChild(el);
+    mergedTile.element = el;
+    this.positionTileElement(mergedTile);
+
+    // Fade out merging tiles instantly
+    if (tile1.element) tile1.element.style.opacity = '0';
+  }
+
+  getVector(direction) {
+    const map = {
+      0: { r: -1, c: 0 }, // Up
+      1: { r: 0, c: 1 },  // Right
+      2: { r: 1, c: 0 },  // Down
+      3: { r: 0, c: -1 }  // Left
+    };
+    return map[direction];
+  }
+
+  buildTraversals(vector) {
+    const traversal = { row: [], col: [] };
+    for (let i = 0; i < this.gridSize; i++) {
+      traversal.row.push(i);
+      traversal.col.push(i);
+    }
+    if (vector.r > 0) traversal.row.reverse();
+    if (vector.c > 0) traversal.col.reverse();
+    return traversal;
+  }
+
+  findFarthestPosition(cell, vector) {
+    let previous;
+    let current = { r: cell.r, c: cell.c };
+    do {
+      previous = current;
+      current = { r: previous.r + vector.r, c: previous.c + vector.c };
+    } while (this.withinBounds(current) && this.cellAvailable(current));
+
+    return {
+      farthest: previous,
+      next: this.withinBounds(current) ? current : null
+    };
+  }
+
+  withinBounds(cell) {
+    return cell.r >= 0 && cell.r < this.gridSize && cell.c >= 0 && cell.c < this.gridSize;
+  }
+
+  cellAvailable(cell) {
+    return !this.board[cell.r][cell.c];
+  }
+
+  afterMove() {
+    setTimeout(() => {
+      this.spawnRandomTile();
+      if (!this.movesAvailable()) {
+        this.over = true;
+        SoundFX.over();
+        this.showGameOverOverlay();
+      }
+    }, 120);
+  }
+
+  movesAvailable() {
+    return this.boardAvailable() || this.tileMatchesAvailable();
+  }
+
+  boardAvailable() {
+    for (let r = 0; r < this.gridSize; r++) {
+      for (let c = 0; c < this.gridSize; c++) {
+        if (!this.board[r][c]) return true;
+      }
+    }
+    return false;
+  }
+
+  tileMatchesAvailable() {
+    for (let r = 0; r < this.gridSize; r++) {
+      for (let c = 0; c < this.gridSize; c++) {
+        const tile = this.board[r][c];
+        if (tile) {
+          for (let dir = 0; dir < 4; dir++) {
+            const vector = this.getVector(dir);
+            const otherCell = { r: r + vector.r, c: c + vector.c };
+            if (this.withinBounds(otherCell)) {
+              const other = this.board[otherCell.r][otherCell.c];
+              if (other && other.value === tile.value) {
+                return true;
+              }
+            }
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  updateScoreUI(bump = false) {
+    this.dom.scoreVal.textContent = this.score;
+    if (bump) {
+      this.dom.scoreVal.classList.add('bump');
+      setTimeout(() => this.dom.scoreVal.classList.remove('bump'), 200);
+    }
+
+    if (this.score > this.bestScore) {
+      this.bestScore = this.score;
+      localStorage.setItem('neon_slide_best', this.bestScore);
+      this.dom.bestVal.textContent = this.bestScore;
+    }
+  }
+
+  showGameOverOverlay() {
+    this.dom.endTitle.textContent = "Game Over";
+    this.dom.endTitle.style.color = "var(--neon-pink)";
+    this.dom.endTitle.style.textShadow = "0 0 10px var(--neon-pink), 0 0 20px var(--neon-pink)";
+    this.dom.endDesc.textContent = "No more neon moves available in the grid.";
+    this.dom.finalScore.textContent = this.score;
+    this.dom.finalBest.textContent = this.bestScore;
+    this.dom.replayBtn.textContent = "Play Again";
+    this.dom.endOverlay.classList.add('active');
+  }
+
+  showWinOverlay() {
+    this.dom.endTitle.textContent = "Victory!";
+    this.dom.endTitle.style.color = "var(--neon-cyan)";
+    this.dom.endTitle.style.textShadow = "0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan)";
+    this.dom.endDesc.textContent = "Incredible! You reached the 2048 Neon Tile!";
+    this.dom.finalScore.textContent = this.score;
+    this.dom.finalBest.textContent = this.bestScore;
+    this.dom.replayBtn.textContent = "Keep Playing";
+    this.dom.endOverlay.classList.add('active');
+
+    // Clicking keep playing allows endless mode
+    const handleKeepPlaying = () => {
+      this.keepPlaying = true;
+      this.dom.endOverlay.classList.remove('active');
+      this.dom.replayBtn.removeEventListener('click', handleKeepPlaying);
+    };
+    this.dom.replayBtn.onclick = handleKeepPlaying;
+  }
+}
+
+// Initialize game on load
+window.addEventListener('DOMContentLoaded', () => {
+  window.gameInstance = new Game2048();
+});
+</script>
+</body>
+</html>
