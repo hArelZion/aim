@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.2.7 · 2026-12-17";
+const VERSION = "0.2.8 · 2026-12-17";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -191,15 +191,20 @@ const kbGuess = () => { const v = +localStorage.getItem("aimai-kbh"); return v >
   if (vv) { vv.addEventListener("resize", () => kick()); vv.addEventListener("scroll", () => kick()); }
   addEventListener("resize", () => kick());
   addEventListener("focusin", () => kick(1100));
-  // the composer got focus (the tap is over, the keyboard is about to come up): make room for it in the same frame,
-  // so the box is already above the keyboard and iOS has nothing to pan. (Never on touchstart: that moves the box
-  // away from under the finger and the tap misses it.)
-  addEventListener("focusin", (e) => {
+  // The tap on the composer is over (touchend): FIRST make room for the keyboard, THEN focus the box ourselves, in the
+  // same handler. When iOS decides whether to pan, the box is already above where the keyboard will be, so it does not.
+  // (On touchstart the box would move away from under the finger and the tap would miss it; on focusin it is too late.)
+  addEventListener("touchend", (e) => {
     const ta = e.target && e.target.closest && e.target.closest(".composer textarea");
-    if (!ta || !coarse.matches || kbOpen) return;
+    if (!ta || !coarse.matches || document.activeElement === ta || kbOpen) return;
+    e.preventDefault();                       // no native focus (that one pans first)
     pre = performance.now() + 900;
-    lastH = -1; apply(); kick(1300);
-  }, true);
+    lastH = -1; apply();                      // the page is now as tall as it will be with the keyboard
+    void ta.offsetHeight;                     // layout now, before the focus
+    ta.focus({ preventScroll: true });
+    const n = ta.value.length; try { ta.setSelectionRange(n, n); } catch (e2) {}
+    kick(1300);
+  }, { passive: false, capture: true });
   addEventListener("focusout", () => kick(1100));
   addEventListener("scroll", () => { if (scrollY) scrollTo(0, 0); kick(); }, { passive: true });   // the page never scrolls: only the chat does
   addEventListener("orientationchange", () => { scrollTo(0, 0); kick(1500); });
