@@ -529,3 +529,9 @@ html.kb .composer { padding-bottom: 8px; }
 .ubub { padding: 10px 16px; }
 /* phone: the question copy/edit row takes no room until the bubble is tapped, so the answer sits close, like the app */
 @media (pointer: coarse) { .msg.me:not(.acts-on) .uacts { display: none; } .msg.ai { margin-top: 16px; } }
+
+/* 0.2.4: smooth on the phone — the moving layers get their own GPU layer, no transition fights the keyboard */
+body { will-change: transform; }
+.scroller { overscroll-behavior: contain; }
+html.kb .composer { transition: none; }   /* the keyboard moves it: no second animation on top */
+.msg.me.new .ubub { animation-duration: .32s; }

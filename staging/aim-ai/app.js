@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.2.3 · 2026-12-17";
+const VERSION = "0.2.4 · 2026-12-17";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -159,22 +159,30 @@ function t(k, ...a) { const v = I18N[LANG][k] ?? I18N.en[k] ?? k; return typeof 
 const keyLabel = (k, shift, bare) => (bare ? k : (MAC ? "⌘" : "Ctrl") + (shift ? (MAC ? " ⇧" : " Shift") : "") + " " + k);
 const keyHtml = (k, shift, bare) => keyLabel(k, shift, bare).split(" ").map((x) => `<span>${esc(x)}</span>`).join("");
 
-/* ---------- the visible area (keyboard open = smaller), like the AIM app ---------- */
+/* ---------- the visible area (keyboard open = smaller), like the AIM app ----------
+   iOS moves the keyboard in an animation but reports the new size late and in jumps. So while anything may be moving
+   (focus in/out, a viewport event) the size is read on EVERY frame for a moment, and the page itself never scrolls. */
+let kbOpen = false;
 (function fitViewport() {
   const vv = window.visualViewport;
-  const set = () => {
-    const h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
-    root.style.setProperty("--app-h", h + "px");
-    document.body.style.top = top + "px";
-    const kb = !!vv && innerHeight - h > 120;
-    root.classList.toggle("kb", kb);   // the on-screen keyboard is up: no home-bar gap under the composer
-    if (!kb && top) { document.body.style.top = "0px"; scrollTo(0, 0); }   // keyboard gone: never leave the screen shifted
+  let until = 0, raf = 0, lastH = -1, lastTop = -1;
+  const apply = () => {
+    const h = Math.round(vv ? vv.height : innerHeight);
+    const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+    const kb = !!vv && coarse.matches && (innerHeight - h > 120 || screen.height - h > 180) && !!document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
+    if (h !== lastH) { root.style.setProperty("--app-h", h + "px"); lastH = h; }
+    if (top !== lastTop) { document.body.style.transform = top ? `translate3d(0, ${top}px, 0)` : ""; lastTop = top; }
+    if (kb !== kbOpen) { kbOpen = kb; root.classList.toggle("kb", kb); dispatchEvent(new CustomEvent("aimai-kb", { detail: kb })); }
   };
-  addEventListener("focusout", () => [80, 320, 650].forEach((ms) => setTimeout(set, ms)));
-  if (vv) { vv.addEventListener("resize", set); vv.addEventListener("scroll", set); }
-  addEventListener("resize", set);
-  addEventListener("orientationchange", () => [60, 250, 600].forEach((ms) => setTimeout(() => { scrollTo(0, 0); set(); }, ms)));
-  set();
+  const loop = () => { apply(); raf = performance.now() < until ? requestAnimationFrame(loop) : 0; };
+  const kick = (ms = 700) => { until = Math.max(until, performance.now() + ms); if (!raf) raf = requestAnimationFrame(loop); };
+  if (vv) { vv.addEventListener("resize", () => kick()); vv.addEventListener("scroll", () => kick()); }
+  addEventListener("resize", () => kick());
+  addEventListener("focusin", () => kick(1100));
+  addEventListener("focusout", () => kick(1100));
+  addEventListener("scroll", () => { if (scrollY) scrollTo(0, 0); kick(); }, { passive: true });   // the page never scrolls: only the chat does
+  addEventListener("orientationchange", () => { scrollTo(0, 0); kick(1500); });
+  apply();
 })();
 
 /* ---------- settings (on this device) ---------- */
@@ -493,9 +501,9 @@ function turnToTop(smooth) {
   const ai = thread.querySelector(".msg.ai.last"), me = ai && ai.previousElementSibling;
   if (!ai || !me || !me.classList.contains("me")) return toBottom();
   const topGap = (document.getElementById("top") || {}).offsetHeight || 56;
-  ai.style.minHeight = "0px";
   const room = scroller.clientHeight - topGap - 12 - me.offsetHeight - 40 - (parseFloat(getComputedStyle(thread).paddingBottom) || 0);
   ai.style.minHeight = Math.max(0, room) + "px";
+  thread.querySelectorAll(".msg.ai").forEach((x) => { if (x !== ai) x.style.minHeight = ""; });
   scroller.scrollTo({ top: Math.max(0, me.offsetTop - topGap - 12), behavior: smooth && !reduceMotion ? "smooth" : "auto" });
 }
 scroller.addEventListener("scroll", () => {
@@ -724,8 +732,8 @@ function send(text, files) {
   cur.messages.push(m);
   cur.updated_at = nowIso();
   freshId = m.id;
-  renderThread(); renderList();
   if (coarse.matches && document.activeElement) document.activeElement.blur();
+  renderThread(); renderList();
   if (navigator.vibrate && coarse.matches) try { navigator.vibrate(6); } catch (e) {}
   generate(cur);
   return true;
@@ -752,7 +760,13 @@ async function generate(c) {
   const m = { id: uid(), role: "assistant", content: "", think: "", ts: Date.now() };
   c.messages.push(m);
   busy = { chat: c, msg: m, abort: new AbortController() };
-  if (cur === c) { freshId = m.id; thread.appendChild(aiEl(m)); freshId = null; markLast(); requestAnimationFrame(() => turnToTop(true)); setTimeout(() => turnToTop(false), 420); }
+  if (cur === c) {
+    freshId = m.id; thread.appendChild(aiEl(m)); freshId = null; markLast();
+    let done = false;
+    const go = () => { if (done) return; done = true; removeEventListener("aimai-kb", onKb); requestAnimationFrame(() => turnToTop(true)); };
+    const onKb = (e) => { if (!e.detail) setTimeout(go, 60); };
+    if (kbOpen) { addEventListener("aimai-kb", onKb); setTimeout(go, 700); } else go();
+  }
   paintSend(); renderList();
   let raf = 0, lastPaint = 0, firstAns = 0, finished = false;
   const elNow = () => (cur === c ? thread.querySelector(`.msg[data-id="${m.id}"]`) : null);
