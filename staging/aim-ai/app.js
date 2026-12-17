@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.2.5 · 2026-12-17";
+const VERSION = "0.2.6 · 2026-12-17";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -163,11 +163,20 @@ const keyHtml = (k, shift, bare) => keyLabel(k, shift, bare).split(" ").map((x) 
    iOS moves the keyboard in an animation but reports the new size late and in jumps. So while anything may be moving
    (focus in/out, a viewport event) the size is read on EVERY frame for a moment, and the page itself never scrolls. */
 let kbOpen = false;
+/** The keyboard's height on this phone (measured on the last open; a good first guess before that). */
+const kbGuess = () => { const v = +localStorage.getItem("aimai-kbh"); return v > 150 && v < screen.height * 0.7 ? v : Math.round(screen.height * 0.4); };
 (function fitViewport() {
   const vv = window.visualViewport;
   let until = 0, raf = 0, lastH = -1, lastTop = -1;
+  let pre = 0;   // until this time the page keeps the room made for the keyboard (vv still reports the old size)
   const apply = () => {
-    const h = Math.round(vv ? vv.height : innerHeight);
+    let h = Math.round(vv ? vv.height : innerHeight);
+    if (pre) {
+      const want = innerHeight - kbGuess();
+      if (h > want + 40 && performance.now() < pre) h = want;   // the keyboard is still on its way
+      else pre = 0;
+    }
+    if (vv && !pre && innerHeight - h > 150) { try { localStorage.setItem("aimai-kbh", String(innerHeight - h)); } catch (e) {} }
     const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
     const kb = !!vv && coarse.matches && (innerHeight - h > 120 || screen.height - h > 180) && !!document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
     if (h !== lastH) { root.style.setProperty("--app-h", h + "px"); lastH = h; }
@@ -182,6 +191,13 @@ let kbOpen = false;
   if (vv) { vv.addEventListener("resize", () => kick()); vv.addEventListener("scroll", () => kick()); }
   addEventListener("resize", () => kick());
   addEventListener("focusin", () => kick(1100));
+  // the tap that will open the keyboard: shrink the page to where it will be, in the same frame
+  addEventListener("touchstart", (e) => {
+    const ta = e.target && e.target.closest && e.target.closest(".composer textarea");
+    if (!ta || document.activeElement === ta || !coarse.matches) return;
+    pre = performance.now() + 900;
+    lastH = -1; apply(); kick(1300);
+  }, { passive: true, capture: true });
   addEventListener("focusout", () => kick(1100));
   addEventListener("scroll", () => { if (scrollY) scrollTo(0, 0); kick(); }, { passive: true });   // the page never scrolls: only the chat does
   addEventListener("orientationchange", () => { scrollTo(0, 0); kick(1500); });
