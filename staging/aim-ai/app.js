@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.1 · 2026-12-18";
+const VERSION = "0.3.2 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -22,6 +22,8 @@ const coarse = matchMedia("(pointer: coarse)");
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
 const IC = {
+  vprev: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+  vnext: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   redo: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 5v6h-6"/></svg>',
@@ -66,7 +68,7 @@ const I18N = {
       { b: "Explain it simply", s: "how a language model learns", p: "Explain in simple words how a language model like AIM AI learns from training." },
       { b: "Help me write", s: "a polite note to cancel a meeting", p: "Write a short, polite message cancelling a meeting tomorrow." },
     ],
-    loadingChat: "Loading the chat…", remove: "Remove", copy: "Copy", copied: "Copied", edit: "Edit", copyAnswer: "Copy answer", regen: "Regenerate", readAloud: "Read aloud", stopReading: "Stop reading", share: "Share",
+    loadingChat: "Loading the chat…", remove: "Remove", copy: "Copy", copied: "Copied", edit: "Edit", prevVer: "Previous version", nextVer: "Next version", copyAnswer: "Copy answer", regen: "Regenerate", readAloud: "Read aloud", stopReading: "Stop reading", share: "Share",
     thinking: "Thinking…", thinkingHard: "Thinking… the Mac is working hard", secs: (n) => `${n}s`,
     thought: (n) => (n === 1 ? "Thought for 1 second" : `Thought for ${n} seconds`), thoughts: "The model's thoughts",
     stopped: "Stopped.", cut: "The answer hit the length limit. Say “continue” to keep going.", tokS: "tok/s", secShort: "s",
@@ -123,7 +125,7 @@ const I18N = {
       { b: "הסבר לי בפשטות", s: "איך מודל שפה לומד", p: "הסבר לי במילים פשוטות איך מודל שפה כמו AIM AI לומד מאימון." },
       { b: "עזרה בכתיבה", s: "הודעה מנומסת לביטול פגישה", p: "נסח לי הודעה קצרה ומנומסת לביטול פגישה מחר, בעברית." },
     ],
-    loadingChat: "טוען את השיחה…", remove: "הסרה", copy: "העתקה", copied: "הועתק", edit: "עריכה", copyAnswer: "העתקת התשובה", regen: "תשובה חדשה", readAloud: "הקראה", stopReading: "עצירת ההקראה", share: "שיתוף",
+    loadingChat: "טוען את השיחה…", remove: "הסרה", copy: "העתקה", copied: "הועתק", edit: "עריכה", prevVer: "הגרסה הקודמת", nextVer: "הגרסה הבאה", copyAnswer: "העתקת התשובה", regen: "תשובה חדשה", readAloud: "הקראה", stopReading: "עצירת ההקראה", share: "שיתוף",
     thinking: "חושב…", thinkingHard: "המודל חושב… (המק עובד קשה)", secs: (n) => `${n} שנ׳`,
     thought: (n) => (n === 1 ? "חשב שנייה אחת" : `חשב ${n} שניות`), thoughts: "המחשבות של המודל",
     stopped: "נעצר.", cut: "התשובה נקטעה — הגיעה לאורך המרבי. אפשר לכתוב ״המשך״.", tokS: "טוקנים/שנ׳", secShort: " שנ׳",
@@ -564,12 +566,40 @@ function fileChip(f, removable, i) {
   if (f.img) return `<span class="fchip img${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><img src="${f.img}" alt="${esc(f.name || t("photo"))}" draggable="false">${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
   return `<span class="fchip${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><span class="fic k-${esc(extOf(f.name))}">${esc(extOf(f.name).slice(0, 4) || "txt")}</span><span class="fn"><b>${esc(f.name)}</b><small>${f.pages ? t("pages", f.pages) + " · " : ""}${fmtSize(f.size || (f.text || "").length)}</small></span>${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
 }
+/* Versions (like the big apps): editing a question or regenerating an answer keeps the old branch.
+   The message at a branch point carries m.sib = {list, at}: list[at] === null stands for the live tail (c.messages.slice(i)),
+   every other entry is a stored tail (an array of messages, which may hold its own versions further down). */
+const verCount = (m) => (m && m.sib ? m.sib.list.length : 1);
+function verNav(m) {
+  const n = verCount(m); if (n < 2) return "";
+  const at = m.sib.at;
+  return `<span class="vnav"><button class="act" type="button" data-a="vprev" aria-label="${esc(t("prevVer"))}" title="${esc(t("prevVer"))}"${at ? "" : " disabled"}>${IC.vprev}</button><span class="vn" dir="ltr">${at + 1}/${n}</span><button class="act" type="button" data-a="vnext" aria-label="${esc(t("nextVer"))}" title="${esc(t("nextVer"))}"${at < n - 1 ? "" : " disabled"}>${IC.vnext}</button></span>`;
+}
+/** Cut c.messages at i, keep the cut tail as a version; returns the versions record for the tail that comes next. */
+function branchAt(c, i) {
+  const old = c.messages[i];
+  const sib = old.sib || { list: [null], at: 0 };
+  delete old.sib;
+  sib.list[sib.at] = c.messages.splice(i);
+  sib.list.push(null); sib.at = sib.list.length - 1;
+  return sib;
+}
+function switchVer(c, i, dir) {
+  const m = c.messages[i], sib = m && m.sib; if (!sib) return null;
+  const to = sib.at + dir; if (to < 0 || to >= sib.list.length || !sib.list[to]) return null;
+  delete m.sib;
+  sib.list[sib.at] = c.messages.splice(i);
+  const tail = sib.list[to]; sib.list[to] = null; sib.at = to;
+  tail[0].sib = sib;
+  c.messages.push(...tail);
+  return tail[0];
+}
 const actBtn = (a, label, icon) => `<button class="act" type="button" data-a="${a}" aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`;
 function userEl(m) {
-  const el = document.createElement("div"); el.className = "msg me" + (m.id === freshId ? " new" : ""); el.dataset.id = m.id;
+  const el = document.createElement("div"); el.className = "msg me" + (m.id === freshId ? " new" : "") + (verCount(m) > 1 ? " has-ver" : ""); el.dataset.id = m.id;
   el.innerHTML = (m.files && m.files.length ? `<div class="ufiles">${m.files.map((f, i) => fileChip(f, false, i)).join("")}</div>` : "") +
     (m.content ? `<div class="ubub" dir="auto">${esc(m.content)}</div>` : "") +
-    `<div class="uacts">${actBtn("ucopy", t("copy"), IC.copy)}${actBtn("edit", t("edit"), IC.edit)}</div>`;
+    `<div class="uacts">${verNav(m)}${actBtn("ucopy", t("copy"), IC.copy)}${actBtn("edit", t("edit"), IC.edit)}</div>`;
   return el;
 }
 function aiEl(m) {
@@ -626,7 +656,8 @@ function paintAI(el, m, live) {
   if (live || (!ans && m.err)) { foot.innerHTML = ""; return; }
   const speed = m.tokens && m.ms ? (m.tokens / (m.ms / 1000)).toFixed(1) : "";
   const meta = [m.ms ? `${(m.ms / 1000).toFixed(1)}${t("secShort")}` : "", speed ? `${speed} ${t("tokS")}` : ""].filter(Boolean).join(" · ");
-  foot.innerHTML = actBtn("copy", t("copyAnswer"), IC.copy) + actBtn("speak", t("readAloud"), IC.speak) +
+  el.classList.toggle("has-ver", verCount(m) > 1);
+  foot.innerHTML = verNav(m) + actBtn("copy", t("copyAnswer"), IC.copy) + actBtn("speak", t("readAloud"), IC.speak) +
     (navigator.share ? actBtn("share", t("share"), IC.share) : "") + actBtn("regen", t("regen"), IC.redo);
   if (meta) foot.querySelector("[data-a=copy]").title = t("copyAnswer") + "  ·  " + meta + (m.by ? "  ·  " + m.by : "");
   foot.querySelector("[data-a=regen]").hidden = !el.classList.contains("last") || !!busy;
@@ -662,6 +693,15 @@ thread.addEventListener("click", async (e) => {
   else if (a === "share") { try { await navigator.share({ text: splitThink(m).ans }); } catch (e) { /* closed */ } }
   else if (a === "regen" || a === "retry") regenerate(m);
   else if (a === "edit") startEdit(el, m);
+  else if (a === "vprev" || a === "vnext") {
+    if (busy && busy.chat === cur) { toast(t("stillAnswering")); return; }
+    const top = el.getBoundingClientRect().top;
+    const nm = switchVer(cur, cur.messages.indexOf(m), a === "vprev" ? -1 : 1); if (!nm) return;
+    renderThread();
+    const ne = thread.querySelector(`.msg[data-id="${nm.id}"]`);
+    if (ne) scroller.scrollTop += ne.getBoundingClientRect().top - top;   // the switched message stays where the finger is
+    renderList(); persist(cur);
+  }
 });
 let reading = null;
 function readAloud(b, m) {
@@ -699,8 +739,10 @@ function startEdit(el, m) {
   const ok = () => {
     const tx = ta.value.trim(); if (!tx && !(m.files && m.files.length)) return;
     const i = cur.messages.indexOf(m);
-    cur.messages.splice(i);   // the edited message and everything after it are replaced
-    cur.messages.push({ ...m, id: uid(), content: tx, ts: Date.now() });
+    const sib = branchAt(cur, i);   // the old question and its answers stay as a version (‹ 1/2 ›)
+    const nm = { ...m, id: uid(), content: tx, ts: Date.now() }; delete nm.sib; delete nm.fresh;
+    nm.sib = sib;
+    cur.messages.push(nm);
     cur.updated_at = nowIso();
     renderThread(); toBottom();
     generate(cur);
@@ -711,9 +753,11 @@ function startEdit(el, m) {
 function regenerate(m) {
   if (busy) { toast(t("stillAnswering")); return; }
   const i = cur.messages.indexOf(m); if (i < 0) return;
-  cur.messages.splice(i);
+  let sib = null;
+  if (m.role === "assistant" && (splitThink(m).ans || "").trim() && !m.err) sib = branchAt(cur, i);   // keep the old answer (‹ 1/2 ›)
+  else { sib = m.sib || null; cur.messages.splice(i); }   // an error or empty answer is not worth keeping
   renderThread();
-  generate(cur);
+  generate(cur, sib);
 }
 
 /* ======================================================================================================
@@ -801,8 +845,9 @@ function historyFor(c, upto) {
   }
   return out;
 }
-async function generate(c) {
+async function generate(c, sib) {
   const m = { id: uid(), role: "assistant", content: "", think: "", ts: Date.now() };
+  if (sib) m.sib = sib;
   c.messages.push(m);
   busy = { chat: c, msg: m, abort: new AbortController() };
   if (cur === c) {

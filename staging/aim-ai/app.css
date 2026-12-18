@@ -543,9 +543,19 @@ html.kb .composer { padding-bottom: 8px; }
 /* the user's bubble: a little more air, like the app */
 .ubub { padding: 10px 16px; }
 /* phone: the question copy/edit row takes no room until the bubble is tapped, so the answer sits close, like the app */
-@media (pointer: coarse) { .msg.me:not(.acts-on) .uacts { display: none; } .msg.ai { margin-top: 16px; } }
+@media (pointer: coarse) { .msg.me:not(.acts-on):not(.has-ver) .uacts { display: none; } .msg.me.has-ver:not(.acts-on) .uacts > .act { display: none; } .msg.ai { margin-top: 16px; } }
 
 /* 0.2.4: smooth on the phone — the moving layers get their own GPU layer, no transition fights the keyboard */
 .scroller { overscroll-behavior: contain; }
 html.kb .composer { transition: none; }   /* the keyboard moves it: no second animation on top */
 .msg.me.new .ubub { animation-duration: .32s; }
+
+/* versions ‹ 1/2 › (edit / regenerate keep the old branch) */
+.vnav { display: inline-flex; align-items: center; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; user-select: none; }
+.vnav .act { width: 26px; }
+.vnav .act svg { transform: scaleX(var(--dir)); }
+.vnav .act[disabled] { opacity: .3; pointer-events: none; }
+.vnav .vn { min-width: 28px; text-align: center; }
+.msg.me.has-ver .uacts { opacity: 1; }
+.msg.me.has-ver:not(:hover):not(:focus-within):not(.acts-on) .uacts > .act { opacity: 0; pointer-events: none; }
+.msg.ai.has-ver .afoot { opacity: 1; }
