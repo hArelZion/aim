@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.0 · 2026-12-18";
+const VERSION = "0.3.1 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -49,7 +49,7 @@ const I18N = {
     greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach photos or files",
     hintKey: "Enter to send · Shift+Enter for a new line", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
-    dropTitle: "Drop to attach", dropSub: "Photos, text and code files", close: "Close",
+    dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
     fontSize: "Text size", smaller: "Smaller", larger: "Larger", thinkOpen: "Show thinking expanded", enterSend: "Enter sends the message",
     personality: "Personalization", personaHint: "What AIM AI should know about you, and how it should answer. Sent with every chat.",
@@ -82,7 +82,8 @@ const I18N = {
     retry: "Try again", stillAnswering: "One moment, the model is still answering", busyOther: "The model is answering in another chat",
     stillLoading: "The chat is still loading", cancel: "Cancel", save: "Save", ok: "OK",
     maxFiles: (n) => `You can attach up to ${n} files`, imgBad: "That image could not be opened (try JPEG or PNG)", maxImgs: (n) => `Up to ${n} photos per message`, photo: "Photo",
-    tooBig: "That file is too large (400 KB max)", textOnly: "Photos, text and code files only (PDF and Office files are coming next)",
+    tooBig: "That file is too large (400 KB max)", textOnly: "Photos, documents (PDF, Word, Excel, PowerPoint), text and code files only (old .doc/.xls/.ppt: save as the new format)",
+    docBad: "Couldn't read that document", docScanned: "That PDF has no text layer (a scan). Send its pages as photos instead", docBig: "That document is too large (30 MB max)", pages: (n) => `${n} page${n === 1 ? "" : "s"}`, docCut: (n) => `Long document: the first ${n} characters are attached`, reading: "Reading the file…",
     pinned: "Pinned", today: "Today", yesterday: "Yesterday", d7: "Previous 7 days", d30: "Previous 30 days", older: "Older",
     noResults: "No chats found", emptyList: "Your chats will show up here", options: "Options", rename: "Rename", pin: "Pin to top", unpin: "Unpin",
     renameQ: "New name for this chat", deleteQ: (t) => `Delete “${t}”?\nThis can't be undone.`,
@@ -105,7 +106,7 @@ const I18N = {
     greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף תמונות או קבצים",
     hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
-    dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, קבצי טקסט וקוד", close: "סגירה",
+    dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
     fontSize: "גודל הכתב", smaller: "קטן יותר", larger: "גדול יותר", thinkOpen: "להציג את החשיבה פתוחה", enterSend: "Enter שולח את ההודעה",
     personality: "האישיות של המודל", personaHint: "מה AIM AI צריך לדעת עליך, ואיך לענות. נשלח עם כל שיחה.",
@@ -138,7 +139,8 @@ const I18N = {
     retry: "נסה שוב", stillAnswering: "רגע, המודל עוד עונה", busyOther: "המודל עונה עכשיו בשיחה אחרת",
     stillLoading: "השיחה עוד נטענת", cancel: "ביטול", save: "שמירה", ok: "אישור",
     maxFiles: (n) => `אפשר לצרף עד ${n} קבצים`, imgBad: "לא הצלחתי לפתוח את התמונה (נסה JPEG או PNG)", maxImgs: (n) => `עד ${n} תמונות בהודעה`, photo: "תמונה",
-    tooBig: "קובץ גדול מדי (עד 400KB)", textOnly: "אפשר לצרף תמונות, קבצי טקסט וקוד (PDF וקבצי Office בקרוב)",
+    tooBig: "קובץ גדול מדי (עד 400KB)", textOnly: "אפשר לצרף תמונות, מסמכים (PDF, Word, Excel, PowerPoint), קבצי טקסט וקוד (doc/xls/ppt ישנים: שמור בפורמט החדש)",
+    docBad: "לא הצלחתי לקרוא את המסמך", docScanned: "ב-PDF הזה אין שכבת טקסט (סריקה). שלח את העמודים כתמונות", docBig: "המסמך גדול מדי (עד 30MB)", pages: (n) => n === 1 ? "עמוד אחד" : `${n} עמודים`, docCut: (n) => `מסמך ארוך: צורפו ${n} התווים הראשונים`, reading: "קורא את הקובץ…",
     pinned: "מוצמדות", today: "היום", yesterday: "אתמול", d7: "7 הימים האחרונים", d30: "30 הימים האחרונים", older: "ישנות יותר",
     noResults: "לא נמצאו שיחות", emptyList: "השיחות שלך יופיעו כאן", options: "אפשרויות", rename: "שינוי שם", pin: "הצמדה למעלה", unpin: "ביטול הצמדה",
     renameQ: "שם חדש לשיחה", deleteQ: (t) => `למחוק את השיחה ״${t}״?\nאי אפשר לבטל את זה.`,
@@ -560,7 +562,7 @@ const extOf = (n) => (String(n).match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCa
 const fmtSize = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB" : (n / 1048576).toFixed(1) + " MB";
 function fileChip(f, removable, i) {
   if (f.img) return `<span class="fchip img${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><img src="${f.img}" alt="${esc(f.name || t("photo"))}" draggable="false">${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
-  return `<span class="fchip${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><span class="fic">${esc(extOf(f.name).slice(0, 4) || "txt")}</span><span class="fn"><b>${esc(f.name)}</b><small>${fmtSize(f.size || (f.text || "").length)}</small></span>${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
+  return `<span class="fchip${removable ? "" : " view"}" ${removable ? "" : `data-view="${i}"`}><span class="fic k-${esc(extOf(f.name))}">${esc(extOf(f.name).slice(0, 4) || "txt")}</span><span class="fn"><b>${esc(f.name)}</b><small>${f.pages ? t("pages", f.pages) + " · " : ""}${fmtSize(f.size || (f.text || "").length)}</small></span>${removable ? `<button class="fx" type="button" data-rm="${i}" aria-label="${t("remove")}">✕</button>` : ""}</span>`;
 }
 const actBtn = (a, label, icon) => `<button class="act" type="button" data-a="${a}" aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`;
 function userEl(m) {
@@ -727,7 +729,7 @@ function paintSend() {
   else if (!s.firstElementChild) s.innerHTML = IC.send;
   s.setAttribute("aria-label", mine ? t("stop") : t("send"));
   s.title = mine ? t("stopEsc") : t("send");
-  s.disabled = !mine && (!!busy || (!input.value.trim() && !atts.length));
+  s.disabled = !mine && (!!busy || docsReading > 0 || (!input.value.trim() && !atts.length));
 }
 input.addEventListener("input", () => { autoGrow(); paintSend(); });
 input.addEventListener("keydown", (e) => {
@@ -738,7 +740,7 @@ $("sendBtn").onclick = () => { if (busy && busy.chat === cur) stopNow(); else se
 function stopNow() { if (busy) busy.abort.abort(); }
 function sendFromInput() {
   const tx = input.value.trim();
-  if (!tx && !atts.length) return;
+  if ((!tx && !atts.length) || docsReading > 0) return;
   if (send(tx, atts)) { input.value = ""; atts = []; paintAtts(); autoGrow(); }
 }
 function titleFrom(text, files) {
@@ -756,7 +758,7 @@ function send(text, files) {
     chats.set(cur.id, cur); setHash();
   }
   if (cur.messages === null) { toast(t("stillLoading")); return false; }
-  const m = { id: uid(), role: "user", content: text, files: files.map((f) => (f.img ? { name: f.name, size: f.size, img: f.img, w: f.w, h: f.h } : { name: f.name, size: f.size, text: f.text })), ts: Date.now() };
+  const m = { id: uid(), role: "user", content: text, files: files.map((f) => (f.img ? { name: f.name, size: f.size, img: f.img, w: f.w, h: f.h } : { name: f.name, size: f.size, text: f.text, ...(f.pages ? { pages: f.pages } : {}) })), ts: Date.now() };
   cur.messages.push(m);
   cur.updated_at = nowIso();
   freshId = m.id;
@@ -866,11 +868,134 @@ async function shrinkImage(f) {
     return { name, size: Math.round(d.length * 0.75), img: d, w, h };
   } finally { URL.revokeObjectURL(url); }
 }
-const BIN = /\.(png|jpe?g|gif|webp|heic|bmp|ico|tiff?|mp3|wav|ogg|m4a|mp4|mov|webm|zip|gz|7z|rar|pdf|docx?|xlsx?|pptx?|exe|dll|so|dylib|wasm|woff2?|ttf|otf)$/i;
+const BIN = /\.(png|jpe?g|gif|webp|heic|bmp|ico|tiff?|mp3|wav|ogg|m4a|mp4|mov|webm|zip|gz|7z|rar|doc|xls|ppt|exe|dll|so|dylib|wasm|woff2?|ttf|otf)$/i;
+
+/* ---------- documents: PDF / Word / Excel / PowerPoint / OpenDocument → plain text, here in the page ---------- */
+const DOC = /\.(pdf|docx|xlsx|xlsm|pptx|odt|ods|odp)$/i, MAX_DOC = 30_000_000, DOC_CHARS = 100_000;
+/** The files of a zip (Office files are zips): name → () => Promise<Uint8Array>. Stored or deflate only (that is all Office uses). */
+function unzip(buf) {
+  const b = new Uint8Array(buf), dv = new DataView(buf);
+  let e = b.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("not a zip");
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  const out = new Map(), dec = new TextDecoder();
+  for (let i = 0; i < n && dv.getUint32(p, true) === 0x02014b50; i++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = dec.decode(b.subarray(p + 46, p + 46 + nl));
+    out.set(name, async () => {
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = b.subarray(start, start + csize);
+      if (method === 0) return raw;
+      if (method !== 8) throw new Error("zip method " + method);
+      return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    });
+    p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function zxml(z, name) { const f = z.get(name); return f ? new DOMParser().parseFromString(new TextDecoder().decode(await f()), "application/xml") : null; }
+const byNum = (a, b) => (+(a.match(/(\d+)\.xml$/) || [0, 0])[1]) - (+(b.match(/(\d+)\.xml$/) || [0, 0])[1]);
+const lname = (el) => el.localName;
+/** Word-like text: paragraphs on their own lines, tabs and breaks kept, tables as "a | b | c" rows. */
+function wordText(node) {
+  const lines = [];
+  const para = (p) => { let t = ""; p.querySelectorAll("*").forEach((x) => { const n = lname(x); if (n === "t" && x.namespaceURI?.includes("wordprocessingml")) t += x.textContent; else if (n === "tab") t += "\t"; else if (n === "br" || n === "cr") t += "\n"; }); return t; };
+  const walk = (el) => {
+    for (const c of el.children) {
+      const n = lname(c);
+      if (n === "p") lines.push(para(c));
+      else if (n === "tbl") { for (const tr of c.children) if (lname(tr) === "tr") lines.push([...tr.children].filter((x) => lname(x) === "tc").map((tc) => [...tc.children].filter((x) => lname(x) === "p").map(para).join(" ").trim()).join(" | ")); lines.push(""); }
+      else walk(c);
+    }
+  };
+  walk(node);
+  return lines.join("\n");
+}
+const colNum = (ref) => { let n = 0; for (const ch of (ref.match(/^[A-Z]+/) || [""])[0]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+const csvCell = (v) => (/[",\n\t]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+async function officeText(z, ext) {
+  if (ext === "docx") {
+    const parts = ["word/document.xml", ...[...z.keys()].filter((k) => /^word\/(footnotes|endnotes)\.xml$/.test(k))];
+    const out = [];
+    for (const k of parts) { const d = await zxml(z, k); if (d) out.push(wordText(d.documentElement)); }
+    return out.join("\n\n");
+  }
+  if (ext === "xlsx" || ext === "xlsm") {
+    const ss = await zxml(z, "xl/sharedStrings.xml"), shared = ss ? [...ss.getElementsByTagNameNS("*", "si")].map((si) => [...si.getElementsByTagNameNS("*", "t")].map((t) => t.textContent).join("")) : [];
+    const wb = await zxml(z, "xl/workbook.xml"), rels = await zxml(z, "xl/_rels/workbook.xml.rels"), target = {};
+    if (rels) for (const r of rels.getElementsByTagNameNS("*", "Relationship")) target[r.getAttribute("Id")] = r.getAttribute("Target");
+    let sheets = wb ? [...wb.getElementsByTagNameNS("*", "sheet")].map((sh) => { const t = target[sh.getAttribute("r:id") || sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id")] || ""; return { name: sh.getAttribute("name"), path: t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, "") }; }) : [];
+    if (!sheets.length) sheets = [...z.keys()].filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort(byNum).map((k, i) => ({ name: "Sheet" + (i + 1), path: k }));
+    const out = [];
+    for (const sh of sheets) {
+      const d = await zxml(z, sh.path); if (!d) continue;
+      const rows = [];
+      for (const row of d.getElementsByTagNameNS("*", "row")) {
+        const cells = [];
+        let i = 0;
+        for (const c of row.getElementsByTagNameNS("*", "c")) {
+          const r = c.getAttribute("r"); if (r) i = colNum(r);
+          const ty = c.getAttribute("t"), v = c.getElementsByTagNameNS("*", "v")[0]?.textContent ?? "";
+          cells[i++] = ty === "s" ? shared[+v] ?? "" : ty === "inlineStr" ? [...c.getElementsByTagNameNS("*", "t")].map((t) => t.textContent).join("") : ty === "b" ? (v === "1" ? "TRUE" : "FALSE") : v;
+        }
+        if (cells.some((x) => x !== undefined && x !== "")) rows.push(Array.from(cells, (x) => csvCell(x ?? "")).join(","));
+      }
+      out.push(`## Sheet: ${sh.name}\n${rows.join("\n")}`);
+    }
+    return out.join("\n\n");
+  }
+  if (ext === "pptx") {
+    const slides = [...z.keys()].filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k)).sort(byNum), out = [];
+    for (let i = 0; i < slides.length; i++) {
+      const d = await zxml(z, slides[i]), txt = d ? [...d.getElementsByTagNameNS("*", "p")].filter((p) => p.namespaceURI?.includes("drawingml")).map((p) => [...p.getElementsByTagNameNS("*", "t")].map((t) => t.textContent).join("")).filter((x) => x.trim()) : [];
+      const nd = await zxml(z, slides[i].replace("slides/slide", "notesSlides/notesSlide")), notes = nd ? [...nd.getElementsByTagNameNS("*", "t")].map((t) => t.textContent).join(" ").replace(/\s+/g, " ").trim() : "";
+      out.push(`## Slide ${i + 1}\n${txt.join("\n")}${notes ? `\n(Notes: ${notes})` : ""}`);
+    }
+    return out.join("\n\n");
+  }
+  // OpenDocument (odt / ods / odp): content.xml
+  const d = await zxml(z, "content.xml"); if (!d) throw new Error("no content");
+  const out = [];
+  const walk = (el) => { for (const c of el.children) { const n = lname(c); if (n === "h" || n === "p") out.push(c.textContent); else if (n === "table-row") out.push([...c.children].filter((x) => lname(x) === "table-cell").map((x) => csvCell(x.textContent)).join(",").replace(/,+$/, "")); else if (n === "table") { out.push(`## ${c.getAttribute("table:name") || "Table"}`); walk(c); out.push(""); } else if (n === "page") { out.push(`## ${c.getAttribute("draw:name") || "Slide"}`); walk(c); } else walk(c); } };
+  walk(d.documentElement);
+  return out.filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+}
+let pdfjs = null;
+async function pdfText(buf) {
+  if (!pdfjs) { pdfjs = await import("./vendor/pdfjs/pdf.min.mjs"); pdfjs.GlobalWorkerOptions.workerSrc = new URL("vendor/pdfjs/pdf.worker.min.mjs", location.href).href; }
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise, out = [];
+  let chars = 0;
+  for (let i = 1; i <= doc.numPages && chars < DOC_CHARS * 1.2; i++) {
+    const tc = await (await doc.getPage(i)).getTextContent();
+    let t = "";
+    for (const it of tc.items) t += (it.str || "") + (it.hasEOL ? "\n" : "");
+    t = t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    out.push(`--- page ${i} ---\n${t}`); chars += t.length;
+  }
+  const pages = doc.numPages; doc.destroy();
+  const text = out.join("\n\n");
+  if (!text.replace(/--- page \d+ ---/g, "").trim()) throw new Error("scanned");
+  return { text, pages };
+}
+/** A document file → {name, size, text, doc}; text cut to DOC_CHARS with a note the model can see. */
+async function readDoc(f) {
+  const ext = extOf(f.name).toLowerCase(), buf = await f.arrayBuffer();
+  let text, pages = 0;
+  if (ext === "pdf") ({ text, pages } = await pdfText(buf));
+  else text = await officeText(unzip(buf), ext);
+  text = text.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!text) throw new Error("empty");
+  const full = text.length;
+  if (full > DOC_CHARS) text = text.slice(0, DOC_CHARS) + `\n\n[… document cut here: the first ${DOC_CHARS.toLocaleString("en")} of ${full.toLocaleString("en")} characters are shown]`;
+  return { name: f.name, size: f.size, text, doc: ext, pages, cut: full > DOC_CHARS };
+}
+let docsReading = 0;   // documents still being read: their chips show a spinner and send waits
+function busyAtt(d) { docsReading = Math.max(0, docsReading + d); paintAtts(); }
 function paintAtts() {
   const box = $("atts");
-  box.hidden = !atts.length;
-  box.innerHTML = atts.map((f, i) => fileChip(f, true, i)).join("");
+  box.hidden = !atts.length && !docsReading;
+  box.innerHTML = atts.map((f, i) => fileChip(f, true, i)).join("") +
+    (docsReading ? `<span class="fchip reading" role="status"><span class="fic"><i class="spin"></i></span><span class="fn"><b>${t("reading")}</b></span></span>` : "");
   paintSend();
 }
 $("atts").addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (b) { atts.splice(+b.dataset.rm, 1); paintAtts(); input.focus(); } });
@@ -885,6 +1010,14 @@ async function addFiles(list) {
       try { atts.push(await shrinkImage(f)); } catch (e) { skipped.push("img"); }
       continue;
     }
+    if (DOC.test(f.name || "")) {
+      if (f.size > MAX_DOC) { skipped.push("bigdoc"); continue; }
+      busyAtt(+1);
+      try { const d = await readDoc(f); atts.push(d); if (d.cut) skipped.push("cut"); }
+      catch (e) { console.warn("doc", f.name, e); skipped.push(String(e?.message) === "scanned" ? "scanned" : "doc"); }
+      finally { busyAtt(-1); }
+      continue;
+    }
     if (BIN.test(f.name)) { skipped.push("bin"); continue; }
     if (f.size > MAX_FILE) { skipped.push("big"); continue; }
     let text = "";
@@ -895,6 +1028,10 @@ async function addFiles(list) {
   paintAtts();
   if (skipped.includes("img")) toast(t("imgBad"));
   else if (skipped.includes("maximg")) toast(t("maxImgs", MAX_IMGS));
+  else if (skipped.includes("scanned")) toast(t("docScanned"));
+  else if (skipped.includes("doc")) toast(t("docBad"));
+  else if (skipped.includes("bigdoc")) toast(t("docBig"));
+  else if (skipped.includes("cut")) toast(t("docCut", DOC_CHARS.toLocaleString()));
   else if (skipped.includes("big")) toast(t("tooBig"));
   else if (skipped.includes("bin")) toast(t("textOnly"));
   input.focus();

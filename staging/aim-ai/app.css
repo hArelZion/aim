@@ -382,6 +382,11 @@ html.kb .composer { padding-bottom: 8px; }
 }
 .fchip { display: inline-flex; align-items: center; gap: 9px; max-width: 260px; height: 46px; padding: 0 6px 0 7px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-size: .82rem; }
 .fchip .fic { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent); color: #fff; font: 600 .6rem var(--font-mono); text-transform: uppercase; }
+.fchip .fic.k-pdf { background: #e5484d; } .fchip .fic.k-xlsx, .fchip .fic.k-xlsm, .fchip .fic.k-ods, .fchip .fic.k-csv { background: #2f9e5b; }
+.fchip .fic.k-pptx, .fchip .fic.k-odp { background: #e8661c; }
+.fchip.reading .fic { background: var(--raise); }
+.fchip .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); border-top-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
 .fchip .fn { display: grid; min-width: 0; line-height: 1.25; }
 .fchip .fn b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: start; unicode-bidi: plaintext; }
 .fchip .fn small { color: var(--muted); font-size: .7rem; }
