@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.3 · 2026-12-18";
+const VERSION = "0.3.4 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -50,6 +50,7 @@ const I18N = {
     status: "Status", latency: "Response time", lastSpeed: "Last speed", recheck: "Check again", toBottom: "Scroll to the end",
     greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach photos or files",
     hintKey: "Enter to send · Shift+Enter for a new line", hintQueue: "Enter to queue · Esc to stop", queue: "Send after this answer", queueKey: "Send after this answer (Ctrl+Enter)", phQueue: "Write the next message, it waits in line", queued: "Queued", unqueue: "Remove from the queue", editQueued: "Edit", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
+    dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
     dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
@@ -98,7 +99,7 @@ const I18N = {
     wipeFail: (n) => `${n} chats weren't deleted (no connection)`, wiped: "All chats deleted", signedInToast: "You're signed in",
     badLogin: "The email or password isn't right.", noConn: "Can't reach the server. Try again.",
     noStorage: "No access to storage on this device. Chats are kept on the server only.",
-    keys: [["New chat", "O", true], ["Search chats", "K"], ["Show or hide the sidebar", "S", true], ["Settings", ","], ["Keyboard shortcuts", "/"], ["Focus the message box", "Shift Esc", null, true], ["Stop the answer", "Esc", null, true]],
+    keys: [["New chat", "O", true], ["Search chats", "K"], ["Show or hide the sidebar", "S", true], ["Settings", ","], ["Keyboard shortcuts", "/"], ["Focus the message box", "Shift Esc", null, true], ["Stop the answer", "Esc", null, true], ["Dictate", "Space", true]],
   },
   he: {
     chats: "שיחות", openMenu: "פתיחת התפריט", closeMenu: "סגירת התפריט", newChat: "שיחה חדשה", search: "חיפוש בשיחות",
@@ -107,6 +108,7 @@ const I18N = {
     status: "מצב", latency: "זמן תגובה", lastSpeed: "מהירות אחרונה", recheck: "בדוק שוב", toBottom: "לסוף השיחה",
     greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף תמונות או קבצים",
     hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", hintQueue: "Enter לתור · Esc לעצירה", queue: "לשלוח אחרי התשובה הזאת", queueKey: "לשלוח אחרי התשובה הזאת (Ctrl+Enter)", phQueue: "כתבו את ההודעה הבאה, היא תחכה בתור", queued: "בתור", unqueue: "הסרה מהתור", editQueued: "עריכה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
+    dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
     dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
@@ -155,7 +157,7 @@ const I18N = {
     wipeFail: (n) => `${n} שיחות לא נמחקו — אין חיבור`, wiped: "כל השיחות נמחקו", signedInToast: "נכנסת לחשבון",
     badLogin: "האימייל או הסיסמה לא נכונים.", noConn: "אין חיבור לשרת. נסה שוב.",
     noStorage: "אין גישה לאחסון במכשיר — השיחות יישמרו רק בשרת",
-    keys: [["שיחה חדשה", "O", true], ["חיפוש בשיחות", "K"], ["הצגה או הסתרה של התפריט", "S", true], ["הגדרות", ","], ["קיצורי מקלדת", "/"], ["מעבר לתיבת ההודעה", "Shift Esc", null, true], ["עצירת התשובה", "Esc", null, true]],
+    keys: [["שיחה חדשה", "O", true], ["חיפוש בשיחות", "K"], ["הצגה או הסתרה של התפריט", "S", true], ["הגדרות", ","], ["קיצורי מקלדת", "/"], ["מעבר לתיבת ההודעה", "Shift Esc", null, true], ["עצירת התשובה", "Esc", null, true], ["הכתבה", "Space", true]],
   },
 };
 let LANG = root.lang === "he" ? "he" : "en";
@@ -217,7 +219,7 @@ const kbGuess = () => { const v = +localStorage.getItem("aimai-kbh"); return v >
 
 /* ---------- settings (on this device) ---------- */
 const S = (() => {
-  const def = { font: 16, thinkOpen: false, enterSend: true, persona: "", temp: 0.6, sideHidden: false };
+  const def = { font: 16, thinkOpen: false, enterSend: true, persona: "", temp: 0.6, sideHidden: false, dictLang: "", micId: "", dictSend: false };
   let v = def;
   try { v = { ...def, ...JSON.parse(localStorage.getItem("aimai-settings") || "{}") }; } catch (e) {}
   return new Proxy(v, { set(o, k, val) { o[k] = val; try { localStorage.setItem("aimai-settings", JSON.stringify(o)); } catch (e) {} return true; } });
@@ -1180,7 +1182,7 @@ $("clist").addEventListener("click", (e) => {
 });
 $("clist").addEventListener("dblclick", (e) => { const it = e.target.closest(".citem"); if (it && !coarse.matches) renameChat(chats.get(it.dataset.id)); });
 function closeMenus() {
-  const m = $("cmenu"); if (!m.hidden) { m.hidden = true; document.querySelectorAll('.cmore[aria-expanded="true"]').forEach((b) => b.setAttribute("aria-expanded", "false")); dropLayer("menu"); }
+  const m = $("cmenu"); if (!m.hidden) { m.hidden = true; document.querySelectorAll('.cmore[aria-expanded="true"], #micDd[aria-expanded="true"]').forEach((b) => b.setAttribute("aria-expanded", "false")); dropLayer("menu"); }
   if (!$("modelPop").hidden) { $("modelPop").hidden = true; $("modelBtn").setAttribute("aria-expanded", "false"); dropLayer("pop"); }
 }
 function chatMenu(c, btn) {
@@ -1202,7 +1204,7 @@ function chatMenu(c, btn) {
   };
 }
 document.addEventListener("pointerdown", (e) => {
-  if (!$("cmenu").hidden && !e.target.closest("#cmenu, .cmore")) closeMenus();
+  if (!$("cmenu").hidden && !e.target.closest("#cmenu, .cmore, #micDd")) closeMenus();
   if (!$("modelPop").hidden && !e.target.closest("#modelPop, #modelBtn")) closeMenus();
 });
 async function renameChat(c) {
@@ -1482,8 +1484,150 @@ lightMq.addEventListener?.("change", () => { if (themePref() === "system") apply
 applyTheme();
 
 /* ---------- keyboard ---------- */
+/* ---------- dictation: mic → MediaRecorder → aimai-stt (Groq Whisper) → text at the cursor ---------- */
+const DICT_LANGS = [["", null], ["he", "עברית"], ["en", "English"], ["ar", "العربية"], ["ru", "Русский"]];
+const MAX_REC_S = 600;
+const Dict = { rec: null, stream: null, chunks: [], t0: 0, raf: 0, ctx: null, an: null, cancel: false, levels: [], abort: null, lastPush: 0 };
+const micOk = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined");
+function recUi(on, busyNow) {
+  const cb = $("cbox"), bar = $("recBar");
+  cb.classList.toggle("rec", on); bar.hidden = !on; bar.classList.toggle("busy", !!busyNow);
+  $("recT").textContent = busyNow ? t("transcribing") : "0:00";
+  if (on) bar.focus({ preventScroll: true });   // Enter = done, Esc = cancel (no focus ring on a button)
+}
+async function startDict() {
+  if (Dict.rec || Dict.abort) return;
+  if (!micOk()) { toast(t("micNo")); return; }
+  if (!Auth.read()) { needSignIn(); return; }
+  closeMenus();
+  const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: S.micId ? { ...base, deviceId: { exact: S.micId } } : base }); }
+  catch (e) {
+    if (S.micId && (e.name === "OverconstrainedError" || e.name === "NotFoundError")) { S.micId = ""; return startDict(); }   // that mic is gone: the default one
+    toast(e.name === "NotAllowedError" || e.name === "SecurityError" ? t("micDenied") : t("micNo")); return;
+  }
+  const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+  let rec;
+  try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined); }
+  catch (e) { stream.getTracks().forEach((x) => x.stop()); toast(t("micNo")); return; }
+  Object.assign(Dict, { rec, stream, chunks: [], t0: performance.now(), cancel: false, levels: [], lastPush: 0 });
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) Dict.chunks.push(e.data); };
+  rec.onstop = () => finishDict(rec.mimeType || mime || "audio/webm");
+  rec.start(1000);
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    Dict.ctx = new AC(); Dict.ctx.resume && Dict.ctx.resume();
+    Dict.an = Dict.ctx.createAnalyser(); Dict.an.fftSize = 1024;
+    Dict.ctx.createMediaStreamSource(stream).connect(Dict.an);
+  } catch (e) { Dict.ctx = Dict.an = null; }
+  recUi(true);
+  drawWave();
+}
+function drawWave() {
+  const cv = $("recWave"); if (!Dict.rec) return;
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const now = performance.now(), secs = (now - Dict.t0) / 1000;
+  $("recT").textContent = `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
+  if (secs >= MAX_REC_S) { toast(t("recLong")); stopDict(true); return; }
+  if (now - Dict.lastPush > 70) {   // one bar every 70 ms: the loudness (RMS) of the last moment
+    Dict.lastPush = now;
+    let lv = 0;
+    if (Dict.an) { const a = new Float32Array(Dict.an.fftSize); Dict.an.getFloatTimeDomainData(a); let q = 0; for (const x of a) q += x * x; lv = Math.min(1, Math.sqrt(q / a.length) * 5.5); }
+    Dict.levels.push(lv); if (Dict.levels.length > 400) Dict.levels.shift();
+  }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  g.fillStyle = getComputedStyle(cv).color || "#888";
+  const step = 5, bw = 2.5, n = Math.floor(w / step), rtl = root.dir === "rtl";
+  for (let i = 0; i < n; i++) {   // newest bar at the end side, older ones flow toward the start; silence = a dotted line
+    const lv = Dict.levels[Dict.levels.length - 1 - i]; const bh = lv === undefined ? 0 : Math.max(2, lv * (h - 4));
+    const x = rtl ? i * step : w - (i + 1) * step;
+    g.globalAlpha = lv === undefined ? .25 : .9;
+    const hh = lv === undefined ? 2 : bh;
+    g.beginPath(); g.roundRect ? g.roundRect(x, (h - hh) / 2, bw, hh, 1.25) : g.rect(x, (h - hh) / 2, bw, hh); g.fill();
+  }
+  Dict.raf = requestAnimationFrame(drawWave);
+}
+function stopDict(accept) {
+  if (Dict.abort && !accept) { Dict.abort.abort(); return; }   // cancel while it is being written down
+  const rec = Dict.rec; if (!rec) return;
+  Dict.cancel = !accept;
+  cancelAnimationFrame(Dict.raf);
+  try { if (rec.state !== "inactive") rec.stop(); else finishDict(rec.mimeType); } catch (e) { finishDict(rec.mimeType); }
+}
+function releaseMic() {
+  if (Dict.stream) Dict.stream.getTracks().forEach((x) => x.stop());
+  if (Dict.ctx) Dict.ctx.close().catch(() => {});
+  Object.assign(Dict, { rec: null, stream: null, ctx: null, an: null });
+}
+async function finishDict(mime) {
+  const chunks = Dict.chunks, cancel = Dict.cancel, secs = (performance.now() - Dict.t0) / 1000;
+  releaseMic(); Dict.chunks = [];
+  if (cancel || !chunks.length || secs < 0.4) { recUi(false); if (!coarse.matches) input.focus(); return; }
+  recUi(true, true);
+  const blob = new Blob(chunks, { type: String(mime).split(";")[0] || "audio/webm" });
+  Dict.abort = new AbortController();
+  try {
+    const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1] || ""); fr.onerror = rej; fr.readAsDataURL(blob); });
+    const j = await apiJson({ op: "aimai-stt", audio: b64, mime: blob.type, lang: S.dictLang || "" }, Dict.abort.signal);
+    const tx = String(j.text || "").trim();
+    recUi(false);
+    if (!tx) { toast(t("sttEmpty")); return; }
+    insertDictated(tx);
+    if (S.dictSend && !docsReading) { if (busy) queueFromInput(); else sendFromInput(); }
+  } catch (e) {
+    recUi(false);
+    if (e.name === "AbortError") {} else if (e.code === 401) needSignIn(); else toast(e.code === 0 ? t("noConn") : t("sttBusy"));
+  } finally { Dict.abort = null; }
+}
+/** Puts the words where the cursor was, with a space on each side when needed. */
+function insertDictated(tx) {
+  const v = input.value, a = input.selectionStart ?? v.length, b = input.selectionEnd ?? v.length;
+  const pre = a > 0 && !/\s$/.test(v.slice(0, a)) ? " " : "", post = b < v.length && !/^\s/.test(v.slice(b)) ? " " : "";
+  input.setRangeText(pre + tx + post, a, b, "end");
+  autoGrow(); paintSend();
+  if (!coarse.matches) input.focus();
+}
+$("micBtn").onclick = () => startDict();
+$("recOk").onclick = () => stopDict(true);
+$("recX").onclick = () => stopDict(false);
+$("recBar").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); stopDict(false); }
+  else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); stopDict(true); }
+});
+async function micMenu(btn) {
+  if (!$("cmenu").hidden && btn.getAttribute("aria-expanded") === "true") { closeMenus(); return; }
+  closeMenus();
+  let mics = [];
+  try { mics = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications"); } catch (e) {}
+  const ck = (on) => `<span class="mck">${on ? IC.check : ""}</span>`;
+  const m = $("cmenu");
+  m.innerHTML = `<div class="mh">${esc(t("dictLang"))}</div>` +
+    DICT_LANGS.map(([code, name]) => `<button type="button" role="menuitemradio" aria-checked="${(S.dictLang || "") === code}" data-m="lang" data-v="${code}"><span class="mlab">${esc(name || t("dictAuto"))}</span>${ck((S.dictLang || "") === code)}</button>`).join("") +
+    `<div class="msep"></div><div class="mh">${esc(t("dictMic"))}</div>` +
+    `<button type="button" role="menuitemradio" data-m="mic" data-v=""><span class="mlab">${esc(t("micDefault"))}</span>${ck(!S.micId)}</button>` +
+    mics.map((d, i) => `<button type="button" role="menuitemradio" data-m="mic" data-v="${esc(d.deviceId)}"><span class="mlab" dir="auto">${esc(d.label || t("micN", i + 1))}</span>${ck(S.micId === d.deviceId)}</button>`).join("") +
+    `<div class="msep"></div><button type="button" role="menuitemcheckbox" aria-checked="${!!S.dictSend}" data-m="send"><span class="mlab">${esc(t("dictSend"))}</span>${ck(!!S.dictSend)}</button>`;
+  m.hidden = false; btn.setAttribute("aria-expanded", "true");
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight, rtl = root.dir === "rtl";
+  m.style.top = Math.max(8, r.top - h - 6) + "px";   // the composer is at the bottom: open upward
+  m.style.left = Math.max(8, Math.min(rtl ? r.left : r.right - w, innerWidth - w - 8)) + "px";
+  pushLayer("menu", () => { m.hidden = true; btn.setAttribute("aria-expanded", "false"); });
+  m.onclick = (e) => {
+    const b = e.target.closest("[data-m]"); if (!b) return;
+    if (b.dataset.m === "lang") S.dictLang = b.dataset.v;
+    else if (b.dataset.m === "mic") S.micId = b.dataset.v;
+    else S.dictSend = !S.dictSend;
+    closeMenus();
+  };
+}
+$("micDd").onclick = (e) => { e.stopPropagation(); micMenu($("micDd")); };
+if (!micOk()) { $("micBtn").hidden = true; $("micDd").hidden = true; }
+
 document.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && e.shiftKey && (e.code === "Space" || k === " ")) { e.preventDefault(); if (Dict.rec) stopDict(true); else startDict(); return; }
   if (mod && e.shiftKey && (k === "o" || e.code === "KeyO")) { e.preventDefault(); newChat(); return; }
   if (mod && e.shiftKey && (k === "s" || e.code === "KeyS")) { e.preventDefault(); toggleSide(); return; }
   if (mod && !e.shiftKey && (k === "k" || e.code === "KeyK")) {

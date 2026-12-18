@@ -572,3 +572,31 @@ html.kb .composer { transition: none; }   /* the keyboard moves it: no second an
 .qt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
 .qf { flex: none; font-size: .78rem; color: var(--faint); }
 @keyframes qin { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+
+/* ---------- dictation (0.3.4) ---------- */
+.micgrp { display: flex; align-items: center; }
+#micBtn { color: var(--ink-2); }
+.micdd { width: 18px; height: 36px; margin-inline-start: -6px; border: 0; border-radius: 8px; background: transparent; color: var(--faint); display: grid; place-items: center; transition: color .15s, background .15s; }
+.micdd svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.micdd:hover, .micdd[aria-expanded="true"] { color: var(--ink); background: var(--surface-2); }
+.cbox.rec > :not(.recbar):not(.atts) { display: none !important; }
+.recbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 36px; animation: recIn .22s var(--spring); }
+.recbar[hidden] { display: none; }
+@keyframes recIn { from { opacity: 0; transform: scale(.98); } }
+.recbar canvas { flex: 1; min-width: 0; height: 32px; color: var(--ink-2); }
+.recbar .rect { flex: none; min-width: 3.2em; font: 500 .82rem/1 "Geist Mono", ui-monospace, monospace; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.recbar .rect::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: 50%; background: var(--bad); vertical-align: 1px; animation: recDot 1.2s ease-in-out infinite; }
+@keyframes recDot { 50% { opacity: .25; } }
+.recbar.busy .rect::before { display: none; }
+.recbar.busy canvas { opacity: .35; }
+.recbar.busy #recOk { pointer-events: none; background: var(--raise); color: var(--faint); }
+.recbar.busy #recOk svg { display: none; }
+.recbar.busy #recOk::after { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); border-top-color: transparent; animation: spin .8s linear infinite; }
+.cmenu .mh { padding: 8px 12px 4px; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--faint); text-transform: uppercase; }
+.cmenu .msep { height: 1px; margin: 5px 6px; background: var(--line); }
+.cmenu button .mck { margin-inline-start: auto; width: 16px; height: 16px; color: var(--accent); }
+.cmenu button .mck svg { width: 16px; height: 16px; color: var(--accent); stroke-width: 2.2; }
+.cmenu button .mlab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 230px; }
+@media (prefers-reduced-motion: reduce) { .recbar, .recbar .rect::before { animation: none; } }
+.recbar .send:focus:not(:focus-visible), .recbar .ib:focus:not(:focus-visible) { outline: none; }
+.recbar:focus { outline: none; }
