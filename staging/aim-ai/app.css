@@ -600,3 +600,36 @@ html.kb .composer { transition: none; }   /* the keyboard moves it: no second an
 @media (prefers-reduced-motion: reduce) { .recbar, .recbar .rect::before { animation: none; } }
 .recbar .send:focus:not(:focus-visible), .recbar .ib:focus:not(:focus-visible) { outline: none; }
 .recbar:focus { outline: none; }
+
+/* ---------- code runs (0.3.5): a quiet card where the model ran code; charts always visible ---------- */
+.flow > .md + .toolwrap, .flow > .toolwrap + .md, .flow > .toolwrap + .toolwrap { margin-top: 10px; }
+.flow > .md:not([hidden]) + .md:not([hidden]) { margin-top: .9em; }
+.toolwrap { margin: 0 0 12px; }
+.tool { border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); overflow: hidden; transition: border-color .2s; }
+.tool > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; cursor: pointer; color: var(--muted); font-size: .88rem; user-select: none; }
+.tool > summary::-webkit-details-marker { display: none; }
+.tool > summary:hover { color: var(--ink); }
+.tool > summary > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool .tico svg { width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tool > summary > svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(calc(-90deg * var(--dir))); transition: transform .25s var(--spring); }
+.tool[open] > summary > svg { transform: none; }
+.tool .t { font-variant-numeric: tabular-nums; font-size: .78rem; color: var(--faint); }
+.tool.run .tico { color: var(--accent, #3b82f6); animation: tpulse 1.4s ease-in-out infinite; }
+.tool.bad { border-color: color-mix(in srgb, var(--bad) 35%, var(--line-2)); }
+.tool.bad .tico { color: var(--bad); }
+@keyframes tpulse { 50% { opacity: .45; } }
+.tool .tbox { border-top: 1px solid var(--line); padding: 10px; display: grid; gap: 10px; }
+.tool .tbox .code { margin: 0; }
+.tool .tbox .code pre { max-height: 42vh; overflow: auto; }
+.tout { border-radius: 12px; border: 1px solid var(--line); overflow: hidden; direction: ltr; text-align: left; }
+.tout-h { height: 30px; display: flex; align-items: center; padding: 0 12px; font: 500 .74rem var(--font-ui); color: var(--muted); background: var(--code-head); border-bottom: 1px solid var(--line); }
+.tout pre { margin: 0; padding: 10px 14px; max-height: 36vh; overflow: auto; font: .8rem/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+.tout pre.terr { color: var(--bad); border-top: 1px solid var(--line); }
+.tout pre.terr:first-of-type:only-of-type, .tout-h + pre.terr { border-top: 0; }
+.tnone { padding: 10px 14px; font-size: .8rem; color: var(--faint); }
+.timgs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.timg { padding: 0; border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; background: #fff; cursor: zoom-in; max-width: 100%; transition: transform .15s; }
+.timg:active { transform: scale(.985); }
+.timg img { display: block; max-width: 100%; max-height: 420px; height: auto; }
+.ssub { display: block; margin-top: 2px; font-size: .78rem; color: var(--faint); }
+@media (prefers-reduced-motion: reduce) { .tool.run .tico { animation: none; } }

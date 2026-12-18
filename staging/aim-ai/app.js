@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.4 · 2026-12-18";
+const VERSION = "0.3.5 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -22,6 +22,7 @@ const coarse = matchMedia("(pointer: coarse)");
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
 const IC = {
+  term: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg>',
   vprev: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
   vnext: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>',
@@ -50,7 +51,7 @@ const I18N = {
     status: "Status", latency: "Response time", lastSpeed: "Last speed", recheck: "Check again", toBottom: "Scroll to the end",
     greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach photos or files",
     hintKey: "Enter to send · Shift+Enter for a new line", hintQueue: "Enter to queue · Esc to stop", queue: "Send after this answer", queueKey: "Send after this answer (Ctrl+Enter)", phQueue: "Write the next message, it waits in line", queued: "Queued", unqueue: "Remove from the queue", editQueued: "Edit", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
-    dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…",
+    dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…", runCode: "Run code to check answers", runCodeSub: "Python and JavaScript in a sandbox on the Mac", toolRun: (l) => `Running ${l}…`, toolOk: (l) => `Ran ${l}`, toolBad: (l) => `${l} error`, toolOut: "Output", toolNoOut: "No output", toolCode: "Code", toolTimeout: "Stopped: too long", chart: "Chart",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
     dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
@@ -108,7 +109,7 @@ const I18N = {
     status: "מצב", latency: "זמן תגובה", lastSpeed: "מהירות אחרונה", recheck: "בדוק שוב", toBottom: "לסוף השיחה",
     greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף תמונות או קבצים",
     hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", hintQueue: "Enter לתור · Esc לעצירה", queue: "לשלוח אחרי התשובה הזאת", queueKey: "לשלוח אחרי התשובה הזאת (Ctrl+Enter)", phQueue: "כתבו את ההודעה הבאה, היא תחכה בתור", queued: "בתור", unqueue: "הסרה מהתור", editQueued: "עריכה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
-    dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…",
+    dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…", runCode: "להריץ קוד כדי לבדוק תשובות", runCodeSub: "Python ו-JavaScript בארגז חול על המק", toolRun: (l) => `מריץ ${l}…`, toolOk: (l) => `הרצתי ${l}`, toolBad: (l) => `שגיאה ב-${l}`, toolOut: "פלט", toolNoOut: "אין פלט", toolCode: "קוד", toolTimeout: "נעצר: ארוך מדי", chart: "תרשים",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
     dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
@@ -219,7 +220,7 @@ const kbGuess = () => { const v = +localStorage.getItem("aimai-kbh"); return v >
 
 /* ---------- settings (on this device) ---------- */
 const S = (() => {
-  const def = { font: 16, thinkOpen: false, enterSend: true, persona: "", temp: 0.6, sideHidden: false, dictLang: "", micId: "", dictSend: false };
+  const def = { font: 16, thinkOpen: false, enterSend: true, persona: "", temp: 0.6, sideHidden: false, dictLang: "", micId: "", dictSend: false, tools: true };
   let v = def;
   try { v = { ...def, ...JSON.parse(localStorage.getItem("aimai-settings") || "{}") }; } catch (e) {}
   return new Proxy(v, { set(o, k, val) { o[k] = val; try { localStorage.setItem("aimai-settings", JSON.stringify(o)); } catch (e) {} return true; } });
@@ -346,7 +347,7 @@ async function apiStream(body, onPiece, signal) {
       const line = buf.slice(0, i); buf = buf.slice(i + 1);
       if (!line.trim()) continue;
       let o; try { o = JSON.parse(line); } catch (e) { continue; }
-      if (o.r || o.t) onPiece(o);
+      if (o.r || o.t || o.tool || o.tool_out) onPiece(o);
       if (o.done) end = o;
       if (o.error) throw new AiError(503, o.error);
     }
@@ -644,8 +645,13 @@ function paintAI(el, m, live) {
     const s = Math.round((Date.now() - m.ts) / 1000);
     wait.children[1].textContent = s >= 25 ? t("thinkingHard") : s >= 6 ? t("thinking") : "";
   } else if (wait) wait.remove();
-  if (ans) {
-    if (!md) { md = document.createElement("div"); md.className = "md"; body.appendChild(md); }
+  const tools = m.tools || [];
+  if (tools.length) {
+    if (md) { md.remove(); md = null; }
+    paintFlow(body, m, ans, tools, live);
+    if (wait && tools.some((x) => !x.out)) wait.remove();   // the card shows the run
+  } else if (ans) {
+    if (!md) { md = document.createElement("div"); md.className = "md"; body.insertBefore(md, body.querySelector(":scope > .waiting")); }
     mdInto(md, ans, live);
   } else if (md) md.remove();
 
@@ -664,6 +670,50 @@ function paintAI(el, m, live) {
   if (meta) foot.querySelector("[data-a=copy]").title = t("copyAnswer") + "  ·  " + meta + (m.by ? "  ·  " + m.by : "");
   foot.querySelector("[data-a=regen]").hidden = !el.classList.contains("last") || !!busy;
 }
+/* ---------- code runs: the answer text with a card at each place the model ran code ---------- */
+const LANG_NAME = { python: "Python", javascript: "JavaScript" };
+function paintFlow(body, m, ans, tools, live) {
+  let flow = body.querySelector(":scope > .flow");
+  if (!flow) { flow = document.createElement("div"); flow.className = "flow"; body.insertBefore(flow, body.querySelector(":scope > .waiting, :scope > .ecard, :scope > .note")); }
+  const want = []; let prev = 0;
+  tools.forEach((tc, i) => { const at = Math.min(tc.at || 0, ans.length); want.push(["md" + i, ans.slice(prev, at)]); want.push(["tool" + i, tc]); prev = at; });
+  want.push(["md" + tools.length, ans.slice(prev)]);
+  const lastMd = want.length - 1;
+  want.forEach(([k, v], idx) => {
+    let el = flow.querySelector(`:scope > [data-k="${k}"]`);
+    if (typeof v === "string") {
+      const text = v.trim() ? v : "";
+      if (!el) { el = document.createElement("div"); el.className = "md"; el.dataset.k = k; }
+      const sig = text + (live && idx === lastMd ? "\u0001" : "");
+      if (el._sig !== sig) { el._sig = sig; if (text || (live && idx === lastMd && tools.every((x) => x.out))) mdInto(el, text, live && idx === lastMd); else el.innerHTML = ""; }
+      el.hidden = !el.innerHTML;
+    } else {
+      if (!el) { el = document.createElement("div"); el.className = "toolwrap"; el.dataset.k = k; }
+      paintTool(el, v, m);
+    }
+    if (flow.children[idx] !== el) flow.insertBefore(el, flow.children[idx] || null);
+  });
+  while (flow.children.length > want.length) flow.lastElementChild.remove();
+}
+function paintTool(el, tc, m) {
+  const o = tc.out, name = LANG_NAME[tc.lang] || tc.lang;
+  const state = !o ? "run" : o.error ? "bad" : "ok";
+  const time = !o ? t("secs", secs(Date.now() - (tc.t0 || m.ts))) : tc.ms ? (tc.ms / 1000).toFixed(1) + t("secShort") : "";
+  if (el.dataset.state !== state) {
+    el.dataset.state = state;
+    const openNow = el.querySelector("details")?.open;
+    const label = state === "run" ? `<span class="shimmer">${esc(t("toolRun", name))}</span>` : `<span>${esc(state === "ok" ? t("toolOk", name) : o.timeout ? t("toolTimeout") : t("toolBad", name))}</span>`;
+    const outTxt = o ? [o.stdout, o.stderr].filter(Boolean).join(o.stdout && o.stderr ? "\n" : "") : "";
+    el.innerHTML = `<details class="tool ${state}"${openNow || state === "bad" && openThink.get(m.id + tc.id) !== false ? " open" : ""}>
+<summary><span class="tico">${IC.term}</span>${label}<span class="t">${esc(time)}</span>${IC.chev}</summary>
+<div class="tbox"><div class="code"><div class="code-h"><span class="lang">${esc(name)}</span><button class="copybtn" type="button">${IC.copy}<span>${t("copy")}</span></button></div><pre><code class="hljs">${highlight(tc.code, tc.lang)}</code></pre></div>
+${o ? `<div class="tout"><div class="tout-h">${esc(t("toolOut"))}</div>${outTxt ? `<pre dir="ltr">${esc(outTxt.slice(0, 20000))}</pre>` : o.error ? "" : `<div class="tnone">${esc(t("toolNoOut"))}</div>`}${o.error ? `<pre class="terr" dir="ltr">${esc(o.error.slice(0, 8000))}</pre>` : ""}</div>` : ""}</div></details>
+${o && o.images.length ? `<div class="timgs">${o.images.map((b, i) => `<button type="button" class="timg" data-timg="${i}" aria-label="${esc(t("chart"))}"><img alt="${esc(t("chart"))}" src="data:image/png;base64,${b}"></button>`).join("")}</div>` : ""}`;
+    el.querySelector("details").addEventListener("toggle", (e) => openThink.set(m.id + tc.id, e.target.open));
+  } else {
+    const tt = el.querySelector("summary .t"); if (tt && tt.textContent !== time) tt.textContent = time;
+  }
+}
 function errCard(code) {
   const e = t("errs")[code] || t("errs").other;
   const soft = code === "offline" || code === "loading";
@@ -680,6 +730,8 @@ function errCode(e) {
 
 /* message actions */
 thread.addEventListener("click", async (e) => {
+  const ti = e.target.closest("[data-timg]");
+  if (ti) { const m = msgOf(ti), k = ti.closest(".toolwrap")?.dataset.k; const tc = m && m.tools && m.tools[+String(k).slice(4)]; const b = tc && tc.out && tc.out.images[+ti.dataset.timg]; if (b) viewFile({ img: "data:image/png;base64," + b, name: t("chart") }); return; }
   const v = e.target.closest("[data-view]");
   if (v) { const m = msgOf(v); const f = m && m.files[+v.dataset.view]; if (f) viewFile(f); return; }
   const bub = e.target.closest(".ubub");
@@ -886,7 +938,7 @@ function historyFor(c, upto) {
   }
   const out = [];
   for (const m of msgs) {
-    const content = m.role === "user" ? userContent(m, withImg.has(m)) : splitThink(m).ans;
+    const content = m.role === "user" ? userContent(m, withImg.has(m)) : aiHistoryText(m);
     if (!hasText(content)) continue;
     const last = out[out.length - 1];
     if (last && last.role === m.role) {   // never two turns of the same side in a row
@@ -895,6 +947,20 @@ function historyFor(c, upto) {
     } else out.push({ role: m.role, content });
   }
   return out;
+}
+/** An earlier answer as the model reads it back: its text with each code run (code + short output) where it happened. */
+function aiHistoryText(m) {
+  const ans = splitThink(m).ans, tools = m.tools || [];
+  if (!tools.length) return ans;
+  const cut = (x, n) => (x.length <= n ? x : x.slice(0, n) + "\n…");
+  let out = "", prev = 0;
+  for (const tc of tools) {
+    const at = Math.min(tc.at || 0, ans.length);
+    out += ans.slice(prev, at); prev = at;
+    const o = tc.out || {}, res = [o.stdout && cut(o.stdout, 1500), o.error && cut(o.error, 800)].filter(Boolean).join("\n") || "(no output)";
+    out += `\n\n[I ran this ${tc.lang} in the sandbox]\n\`\`\`${tc.lang}\n${cut(tc.code, 4000)}\n\`\`\`\nOutput:\n\`\`\`\n${res}\n\`\`\`${o.images && o.images.length ? `\n[${o.images.length} chart(s) shown]` : ""}\n\n`;
+  }
+  return (out + ans.slice(prev)).trim();
 }
 async function generate(c, sib) {
   const m = { id: uid(), role: "assistant", content: "", think: "", ts: Date.now() };
@@ -920,8 +986,10 @@ async function generate(c, sib) {
   const schedule = () => { if (!raf && !finished) raf = requestAnimationFrame(() => (performance.now() - lastPaint > 70 ? paint() : (raf = 0, setTimeout(schedule, 70)))); };
   const tick = setInterval(schedule, 1000);   // the seconds counter keeps moving while the model is silent
   try {
-    const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp }, (o) => {
+    const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp, tools: S.tools !== false }, (o) => {
       if (o.r) m.think += o.r;
+      if (o.tool) { (m.tools = m.tools || []).push({ id: String(o.tool.id), lang: o.tool.lang === "javascript" ? "javascript" : "python", code: String(o.tool.code || ""), at: splitThink(m).ans.length, t0: Date.now() }); }
+      if (o.tool_out) { const tc = (m.tools || []).find((x) => x.id === String(o.tool_out.id)); if (tc) { const r = o.tool_out; tc.out = { stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error ? String(r.error) : "", timeout: !!r.timeout, images: (r.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) }; tc.ms = r.ms || Date.now() - tc.t0; } }
       if (o.t) { m.content += o.t; if (!firstAns && splitThink(m).ans) { firstAns = Date.now(); if (splitThink(m).think) m.thinkMs = firstAns - m.ts; } }
       schedule();
     }, busy.abort.signal);
@@ -1404,7 +1472,7 @@ function paintAccount() {
 }
 function paintSettings() {
   paintAccount(); applyFont();
-  $("thinkOpen").checked = !!S.thinkOpen; $("enterSend").checked = !!S.enterSend;
+  $("thinkOpen").checked = !!S.thinkOpen; $("enterSend").checked = !!S.enterSend; $("runCode").checked = S.tools !== false;
   $("persona").value = S.persona || ""; $("temp").value = S.temp;
   $("verTxt").textContent = "AIM AI " + VERSION;
   $("hintKey").hidden = !S.enterSend;
@@ -1417,6 +1485,7 @@ $("acctRow").onclick = () => { closeDrawer(); if (Auth.email()) openSettings(); 
 $("fontMinus").onclick = () => { S.font = Math.max(13, S.font - 1); applyFont(); };
 $("fontPlus").onclick = () => { S.font = Math.min(22, S.font + 1); applyFont(); };
 $("thinkOpen").onchange = (e) => { S.thinkOpen = e.target.checked; };
+$("runCode").onchange = (e) => { S.tools = e.target.checked; };
 $("enterSend").onchange = (e) => { S.enterSend = e.target.checked; $("hintKey").hidden = !S.enterSend; };
 $("persona").addEventListener("input", (e) => { S.persona = e.target.value.slice(0, 4000); });
 $("personaChips").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const p = $("persona"); p.value = (p.value.trim() ? p.value.trim() + "\n" : "") + b.dataset.p; S.persona = p.value; };
