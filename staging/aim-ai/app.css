@@ -643,6 +643,12 @@ html.kb .composer { transition: none; }   /* the keyboard moves it: no second an
 .runout .tout-h > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .runout .rclose { width: 24px; height: 24px; min-width: 24px; font-size: .8rem; }
 .runout .tout.bad { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.tfix { display: flex; justify-content: flex-start; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--code-head); }
+.fixbtn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); font: 500 .8rem var(--font-ui); cursor: pointer; transition: background .15s, transform .1s; }
+.fixbtn:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.fixbtn:active { transform: scale(.97); }
+.fixbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+[dir=rtl] .tfix { direction: rtl; }
 
 /* ---------- web search + page reads (0.3.7): quiet one-line cards, source chips in the answer, a Sources pill in the footer ---------- */
 .tool.web > summary { min-height: 36px; }

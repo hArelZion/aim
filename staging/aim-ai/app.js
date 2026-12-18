@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.7 · 2026-12-18";
+const VERSION = "0.3.8 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -22,6 +22,7 @@ const coarse = matchMedia("(pointer: coarse)");
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
 const IC = {
+  wrench: '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.4 2.4-2.3-.6-.6-2.3z"/></svg>',
   globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3z"/></svg>',
   page: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
   term: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg>',
@@ -54,7 +55,7 @@ const I18N = {
     status: "Status", latency: "Response time", lastSpeed: "Last speed", recheck: "Check again", toBottom: "Scroll to the end",
     greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach photos or files",
     hintKey: "Enter to send · Shift+Enter for a new line", hintQueue: "Enter to queue · Esc to stop", queue: "Send after this answer", queueKey: "Send after this answer (Ctrl+Enter)", phQueue: "Write the next message, it waits in line", queued: "Queued", unqueue: "Remove from the queue", editQueued: "Edit", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
-    dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…", runCode: "Run code to check answers", runCodeSub: "Python and JavaScript in a sandbox on the Mac", toolRun: (l) => `Running ${l}…`, toolOk: (l) => `Ran ${l}`, toolBad: (l) => `${l} error`, toolOut: "Output", toolNoOut: "No output", toolCode: "Code", toolTimeout: "Stopped: too long", chart: "Chart", run: "Run", runAgain: "Run again", runningNow: "Running…", hideOut: "Hide output", runFiles: (n) => `${n} attached file${n === 1 ? "" : "s"} in the folder`, runFail: "The sandbox on the Mac isn't answering",
+    dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…", runCode: "Run code to check answers", runCodeSub: "Python and JavaScript in a sandbox on the Mac", toolRun: (l) => `Running ${l}…`, toolOk: (l) => `Ran ${l}`, toolBad: (l) => `${l} error`, toolOut: "Output", toolNoOut: "No output", toolCode: "Code", toolTimeout: "Stopped: too long", chart: "Chart", run: "Run", runAgain: "Run again", runningNow: "Running…", hideOut: "Hide output", runFiles: (n) => `${n} attached file${n === 1 ? "" : "s"} in the folder`, runFail: "The sandbox on the Mac isn't answering", fixErr: "Fix this error", fixSlow: "Make it faster", fixAsk: (l) => `I ran this ${l} code and it failed. Find the cause, fix it and show the corrected code.`, fixAskSlow: (l) => `I ran this ${l} code and it was stopped for taking too long. Find what is slow, make it faster and show the corrected code.`, fixErrH: "Error:", fixOutH: "Output before the error:",
     webSearch: "Search the web", webSearchSub: "Looks things up and reads pages, with sources", searching: "Searching the web", searched: "Searched the web", nResults: (n) => (n === 1 ? "1 result" : `${n} results`), noResults: "No results", reading: (h) => `Reading ${h}…`, read: (h) => `Read ${h}`, readBad: (h) => `Couldn't open ${h}`, sources: "Sources", nSources: (n) => (n === 1 ? "1 source" : `${n} sources`), pagesRead: "Pages read", alsoFound: "Also found",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
     dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
@@ -113,7 +114,7 @@ const I18N = {
     status: "מצב", latency: "זמן תגובה", lastSpeed: "מהירות אחרונה", recheck: "בדוק שוב", toBottom: "לסוף השיחה",
     greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף תמונות או קבצים",
     hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", hintQueue: "Enter לתור · Esc לעצירה", queue: "לשלוח אחרי התשובה הזאת", queueKey: "לשלוח אחרי התשובה הזאת (Ctrl+Enter)", phQueue: "כתבו את ההודעה הבאה, היא תחכה בתור", queued: "בתור", unqueue: "הסרה מהתור", editQueued: "עריכה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
-    dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…", runCode: "להריץ קוד כדי לבדוק תשובות", runCodeSub: "Python ו-JavaScript בארגז חול על המק", toolRun: (l) => `מריץ ${l}…`, toolOk: (l) => `הרצתי ${l}`, toolBad: (l) => `שגיאה ב-${l}`, toolOut: "פלט", toolNoOut: "אין פלט", toolCode: "קוד", toolTimeout: "נעצר: ארוך מדי", chart: "תרשים", run: "הרצה", runAgain: "להריץ שוב", runningNow: "מריץ…", hideOut: "הסתרת הפלט", runFiles: (n) => (n === 1 ? "קובץ מצורף אחד בתיקייה" : `${n} קבצים מצורפים בתיקייה`), runFail: "ארגז החול במק לא עונה",
+    dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…", runCode: "להריץ קוד כדי לבדוק תשובות", runCodeSub: "Python ו-JavaScript בארגז חול על המק", toolRun: (l) => `מריץ ${l}…`, toolOk: (l) => `הרצתי ${l}`, toolBad: (l) => `שגיאה ב-${l}`, toolOut: "פלט", toolNoOut: "אין פלט", toolCode: "קוד", toolTimeout: "נעצר: ארוך מדי", chart: "תרשים", run: "הרצה", runAgain: "להריץ שוב", runningNow: "מריץ…", hideOut: "הסתרת הפלט", runFiles: (n) => (n === 1 ? "קובץ מצורף אחד בתיקייה" : `${n} קבצים מצורפים בתיקייה`), runFail: "ארגז החול במק לא עונה", fixErr: "תקן את השגיאה", fixSlow: "תאיץ את זה", fixAsk: (l) => `הרצתי את קוד ה-${l} הזה והוא נכשל. מצא את הסיבה, תקן אותו והצג את הקוד המתוקן.`, fixAskSlow: (l) => `הרצתי את קוד ה-${l} הזה והוא נעצר כי לקח יותר מדי זמן. מצא מה איטי, תאיץ אותו והצג את הקוד המתוקן.`, fixErrH: "השגיאה:", fixOutH: "הפלט לפני השגיאה:",
     webSearch: "חיפוש באינטרנט", webSearchSub: "מחפש וקורא דפים, עם מקורות", searching: "מחפש באינטרנט", searched: "חיפשתי באינטרנט", nResults: (n) => (n === 1 ? "תוצאה אחת" : `${n} תוצאות`), noResults: "אין תוצאות", reading: (h) => `קורא את ${h}…`, read: (h) => `קראתי את ${h}`, readBad: (h) => `לא הצלחתי לפתוח את ${h}`, sources: "מקורות", nSources: (n) => (n === 1 ? "מקור אחד" : `${n} מקורות`), pagesRead: "דפים שקראתי", alsoFound: "עוד תוצאות",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
     dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
@@ -519,7 +520,7 @@ function paintRun(b, r) {
   if (running) { p.innerHTML = `<div class="tout"><div class="tout-h"><span class="shimmer">${esc(t("toolRun", name))}</span></div></div>`; return; }
   const outTxt = [o.stdout, o.stderr].filter(Boolean).join(o.stdout && o.stderr ? "\n" : "");
   const time = r.ms ? (r.ms / 1000).toFixed(1) + t("secShort") : "";
-  p.innerHTML = `<div class="tout ${o.error ? "bad" : "ok"}"><div class="tout-h"><span>${esc(o.error ? (o.timeout ? t("toolTimeout") : t("toolBad", name)) : t("toolOut"))}${time ? ` · ${esc(time)}` : ""}${r.nf ? ` · ${esc(t("runFiles", r.nf))}` : ""}</span><button class="act rclose" type="button" data-a="runhide" aria-label="${esc(t("hideOut"))}" title="${esc(t("hideOut"))}">✕</button></div>${outTxt ? `<pre dir="ltr">${esc(outTxt.slice(0, 20000))}</pre>` : o.error ? "" : `<div class="tnone">${esc(t("toolNoOut"))}</div>`}${o.error ? `<pre class="terr" dir="ltr">${esc(o.error.slice(0, 8000))}</pre>` : ""}</div>${o.images.length ? `<div class="timgs">${o.images.map((x, i) => `<button type="button" class="timg" data-rimg="${i}" aria-label="${esc(t("chart"))}"><img alt="${esc(t("chart"))}" src="data:image/png;base64,${x}"></button>`).join("")}</div>` : ""}`;
+  p.innerHTML = `<div class="tout ${o.error ? "bad" : "ok"}"><div class="tout-h"><span>${esc(o.error ? (o.timeout ? t("toolTimeout") : t("toolBad", name)) : t("toolOut"))}${time ? ` · ${esc(time)}` : ""}${r.nf ? ` · ${esc(t("runFiles", r.nf))}` : ""}</span><button class="act rclose" type="button" data-a="runhide" aria-label="${esc(t("hideOut"))}" title="${esc(t("hideOut"))}">✕</button></div>${outTxt ? `<pre dir="ltr">${esc(outTxt.slice(0, 20000))}</pre>` : o.error ? "" : `<div class="tnone">${esc(t("toolNoOut"))}</div>`}${o.error ? `<pre class="terr" dir="ltr">${esc(o.error.slice(0, 8000))}</pre>` : ""}${o.error && !r.infra ? `<div class="tfix"><button class="fixbtn" type="button" data-a="runfix">${IC.wrench}<span>${esc(o.timeout ? t("fixSlow") : t("fixErr"))}</span></button></div>` : ""}</div>${o.images.length ? `<div class="timgs">${o.images.map((x, i) => `<button type="button" class="timg" data-rimg="${i}" aria-label="${esc(t("chart"))}"><img alt="${esc(t("chart"))}" src="data:image/png;base64,${x}"></button>`).join("")}</div>` : ""}`;
 }
 async function runBlock(b) {
   const lang = b.dataset.run, code = b.querySelector("pre code")?.textContent || "";
@@ -533,13 +534,31 @@ async function runBlock(b) {
     r.out = { stdout: String(j.stdout || ""), stderr: String(j.stderr || ""), error: j.error ? String(j.error) : "", timeout: !!j.timeout, images: (j.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) };
     r.ms = j.ms || Date.now() - r.t0; r.nf = files.length;
   } catch (e) {
-    r.out = { stdout: "", stderr: "", error: e.code === 401 ? t("errs").signin[0] : t("runFail"), timeout: false, images: [] }; r.ms = 0;
+    r.out = { stdout: "", stderr: "", error: e.code === 401 ? t("errs").signin[0] : t("runFail"), timeout: false, images: [] }; r.ms = 0; r.infra = true;
   }
   each();
+}
+/** "Fix this error" under a failed run: a new message with the code, the error (its end: that is where tracebacks say why) and the output before it. Waits in the queue if an answer is still coming. */
+function fixMsg(lang, code, o) {
+  const name = LANG_NAME[lang] || lang, tag = lang === "python" ? "python" : "javascript";
+  const c = code.length > 12000 ? code.slice(0, 12000) + "\n# …" : code;
+  const err = o.error.length > 3000 ? "…" + o.error.slice(-3000) : o.error;
+  const out = [o.stdout, o.stderr].filter(Boolean).join("\n").trim(), outCut = out.length > 1200 ? "…" + out.slice(-1200) : out;
+  const f1 = fence(c), f2 = fence(err + outCut);
+  return `${o.timeout ? t("fixAskSlow", name) : t("fixAsk", name)}\n\n${f1}${tag}\n${c.replace(/\s+$/, "")}\n${f1}\n\n${t("fixErrH")}\n${f2}\n${err.trim()}\n${f2}` + (outCut ? `\n\n${t("fixOutH")}\n${f2}\n${outCut}\n${f2}` : "");
+}
+function fixRun(b) {
+  const lang = b.dataset.run, code = b.querySelector("pre code")?.textContent || "", r = runCache.get(code);
+  if (!lang || !r || !r.out || !r.out.error || r.infra) return;
+  const text = fixMsg(lang, code, r.out);
+  if (busy && busy.chat === cur) { (cur.queue = cur.queue || []).push({ id: uid(), text, files: [] }); paintQueue(); paintSend(); toast(t("queued")); return; }
+  send(text, []);
 }
 document.addEventListener("click", (e) => {
   const rb = e.target.closest("[data-a=runblk]");
   if (rb) { e.stopPropagation(); const b = rb.closest(".code"); if (b && !rb.disabled) runBlock(b); return; }
+  const rf = e.target.closest("[data-a=runfix]");
+  if (rf) { e.stopPropagation(); const p = rf.closest(".runout"), b = p && p.previousElementSibling; if (b) fixRun(b); return; }
   const rh = e.target.closest("[data-a=runhide]");
   if (rh) { e.stopPropagation(); const p = rh.closest(".runout"), b = p && p.previousElementSibling; const code = b && b.querySelector("pre code")?.textContent; if (code) runCache.delete(code); const btn = b && b.querySelector(".runbtn"); if (btn) btn.innerHTML = IC.play + `<span>${esc(t("run"))}</span>`; p && p.remove(); return; }
   const ri = e.target.closest("[data-rimg]");
