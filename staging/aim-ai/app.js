@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.6 · 2026-12-18";
+const VERSION = "0.3.7 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -22,6 +22,8 @@ const coarse = matchMedia("(pointer: coarse)");
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
 const IC = {
+  globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3z"/></svg>',
+  page: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
   term: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg>',
   vprev: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
   vnext: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
@@ -53,6 +55,7 @@ const I18N = {
     greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach photos or files",
     hintKey: "Enter to send · Shift+Enter for a new line", hintQueue: "Enter to queue · Esc to stop", queue: "Send after this answer", queueKey: "Send after this answer (Ctrl+Enter)", phQueue: "Write the next message, it waits in line", queued: "Queued", unqueue: "Remove from the queue", editQueued: "Edit", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
     dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…", runCode: "Run code to check answers", runCodeSub: "Python and JavaScript in a sandbox on the Mac", toolRun: (l) => `Running ${l}…`, toolOk: (l) => `Ran ${l}`, toolBad: (l) => `${l} error`, toolOut: "Output", toolNoOut: "No output", toolCode: "Code", toolTimeout: "Stopped: too long", chart: "Chart", run: "Run", runAgain: "Run again", runningNow: "Running…", hideOut: "Hide output", runFiles: (n) => `${n} attached file${n === 1 ? "" : "s"} in the folder`, runFail: "The sandbox on the Mac isn't answering",
+    webSearch: "Search the web", webSearchSub: "Looks things up and reads pages, with sources", searching: "Searching the web", searched: "Searched the web", nResults: (n) => (n === 1 ? "1 result" : `${n} results`), noResults: "No results", reading: (h) => `Reading ${h}…`, read: (h) => `Read ${h}`, readBad: (h) => `Couldn't open ${h}`, sources: "Sources", nSources: (n) => (n === 1 ? "1 source" : `${n} sources`), pagesRead: "Pages read", alsoFound: "Also found",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
     dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
@@ -111,6 +114,7 @@ const I18N = {
     greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף תמונות או קבצים",
     hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", hintQueue: "Enter לתור · Esc לעצירה", queue: "לשלוח אחרי התשובה הזאת", queueKey: "לשלוח אחרי התשובה הזאת (Ctrl+Enter)", phQueue: "כתבו את ההודעה הבאה, היא תחכה בתור", queued: "בתור", unqueue: "הסרה מהתור", editQueued: "עריכה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
     dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…", runCode: "להריץ קוד כדי לבדוק תשובות", runCodeSub: "Python ו-JavaScript בארגז חול על המק", toolRun: (l) => `מריץ ${l}…`, toolOk: (l) => `הרצתי ${l}`, toolBad: (l) => `שגיאה ב-${l}`, toolOut: "פלט", toolNoOut: "אין פלט", toolCode: "קוד", toolTimeout: "נעצר: ארוך מדי", chart: "תרשים", run: "הרצה", runAgain: "להריץ שוב", runningNow: "מריץ…", hideOut: "הסתרת הפלט", runFiles: (n) => (n === 1 ? "קובץ מצורף אחד בתיקייה" : `${n} קבצים מצורפים בתיקייה`), runFail: "ארגז החול במק לא עונה",
+    webSearch: "חיפוש באינטרנט", webSearchSub: "מחפש וקורא דפים, עם מקורות", searching: "מחפש באינטרנט", searched: "חיפשתי באינטרנט", nResults: (n) => (n === 1 ? "תוצאה אחת" : `${n} תוצאות`), noResults: "אין תוצאות", reading: (h) => `קורא את ${h}…`, read: (h) => `קראתי את ${h}`, readBad: (h) => `לא הצלחתי לפתוח את ${h}`, sources: "מקורות", nSources: (n) => (n === 1 ? "מקור אחד" : `${n} מקורות`), pagesRead: "דפים שקראתי", alsoFound: "עוד תוצאות",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
     dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
@@ -221,7 +225,7 @@ const kbGuess = () => { const v = +localStorage.getItem("aimai-kbh"); return v >
 
 /* ---------- settings (on this device) ---------- */
 const S = (() => {
-  const def = { font: 16, thinkOpen: false, enterSend: true, persona: "", temp: 0.6, sideHidden: false, dictLang: "", micId: "", dictSend: false, tools: true };
+  const def = { font: 16, thinkOpen: false, enterSend: true, persona: "", temp: 0.6, sideHidden: false, dictLang: "", micId: "", dictSend: false, tools: true, web: true };
   let v = def;
   try { v = { ...def, ...JSON.parse(localStorage.getItem("aimai-settings") || "{}") }; } catch (e) {}
   return new Proxy(v, { set(o, k, val) { o[k] = val; try { localStorage.setItem("aimai-settings", JSON.stringify(o)); } catch (e) {} return true; } });
@@ -723,6 +727,7 @@ function paintAI(el, m, live) {
     mdInto(md, ans, live);
   } else if (md) md.remove();
 
+  if (tools.some((x) => x.name === "web_search" || x.name === "open_url")) citeLinks(body, m);
   const card = body.querySelector(":scope > .ecard"), note = body.querySelector(":scope > .note");
   if (card) card.remove(); if (note) note.remove();
   if (!live && m.err) body.insertAdjacentHTML("beforeend", errCard(m.err));
@@ -734,7 +739,8 @@ function paintAI(el, m, live) {
   const meta = [m.ms ? `${(m.ms / 1000).toFixed(1)}${t("secShort")}` : "", speed ? `${speed} ${t("tokS")}` : ""].filter(Boolean).join(" · ");
   el.classList.toggle("has-ver", verCount(m) > 1);
   foot.innerHTML = verNav(m) + actBtn("copy", t("copyAnswer"), IC.copy) + actBtn("speak", t("readAloud"), IC.speak) +
-    (navigator.share ? actBtn("share", t("share"), IC.share) : "") + actBtn("regen", t("regen"), IC.redo);
+    (navigator.share ? actBtn("share", t("share"), IC.share) : "") + actBtn("regen", t("regen"), IC.redo) + srcBtn(m);
+  const sp = body.querySelector(":scope > .srcs"); if (sp && !sp.hidden) sp.innerHTML = srcList(m);
   if (meta) foot.querySelector("[data-a=copy]").title = t("copyAnswer") + "  ·  " + meta + (m.by ? "  ·  " + m.by : "");
   foot.querySelector("[data-a=regen]").hidden = !el.classList.contains("last") || !!busy;
 }
@@ -764,6 +770,7 @@ function paintFlow(body, m, ans, tools, live) {
   while (flow.children.length > want.length) flow.lastElementChild.remove();
 }
 function paintTool(el, tc, m) {
+  if (tc.name && WEB_TOOL[tc.name]) return paintWeb(el, tc, m);
   const o = tc.out, name = LANG_NAME[tc.lang] || tc.lang;
   const state = !o ? "run" : o.error ? "bad" : "ok";
   const time = !o ? t("secs", secs(Date.now() - (tc.t0 || m.ts))) : tc.ms ? (tc.ms / 1000).toFixed(1) + t("secShort") : "";
@@ -781,6 +788,83 @@ ${o && o.images.length ? `<div class="timgs">${o.images.map((b, i) => `<button t
   } else {
     const tt = el.querySelector("summary .t"); if (tt && tt.textContent !== time) tt.textContent = time;
   }
+}
+/* ---------- web search + page reads: one quiet card each; links in the answer to those pages become source chips ---------- */
+const WEB_TOOL = { web_search: 1, open_url: 1 };
+const safeUrl = (u) => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+const favUrl = (h) => "https://icons.duckduckgo.com/ip3/" + encodeURIComponent(h) + ".ico";
+const fav = (h) => (h ? `<img class="fav" alt="" loading="lazy" referrerpolicy="no-referrer" src="${esc(favUrl(h))}" onerror="this.style.visibility='hidden'">` : "");
+/** The server's tool_out for a web tool → what we keep with the chat (no page text, just enough for the card). */
+function webOut(r) {
+  const o = { error: r.error ? String(r.error).slice(0, 500) : "" };
+  if (Array.isArray(r.results)) o.results = r.results.slice(0, 8).map((x) => ({ title: String(x.title || "").slice(0, 200), url: safeUrl(x.url), snippet: String(x.snippet || "").slice(0, 400) })).filter((x) => x.url);
+  if (r.url !== undefined) { o.url = safeUrl(r.url); o.title = String(r.title || "").slice(0, 200); o.chars = Number(r.chars) || 0; o.preview = String(r.preview || "").slice(0, 600); }
+  return o;
+}
+function paintWeb(el, tc, m) {
+  const o = tc.out, search = tc.name === "web_search";
+  const state = !o ? "run" : o.error ? "bad" : "ok";
+  const host = search ? "" : hostOf(tc.q) || tc.q.slice(0, 60);
+  const sig = state + (o && o.results ? o.results.length : "");
+  if (el.dataset.state === sig) return;
+  el.dataset.state = sig;
+  const openNow = el.querySelector("details")?.open;
+  let label, extra = "", body = "";
+  if (search) {
+    label = state === "run" ? `<span class="shimmer">${esc(t("searching"))}</span>` : esc(t("searched"));
+    extra = `<span class="wq" dir="auto">${esc(tc.q)}</span>` + (o && !o.error ? `<span class="t">${esc(o.results && o.results.length ? t("nResults", o.results.length) : t("noResults"))}</span>` : "");
+    if (o && o.results && o.results.length) body = `<ol class="wres">${o.results.map((x) => { const h = hostOf(x.url); return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${fav(h)}<span class="wt" dir="auto">${esc(x.title || h)}</span><span class="wh">${esc(h)}</span></a>${x.snippet ? `<p dir="auto">${esc(x.snippet)}</p>` : ""}</li>`; }).join("")}</ol>`;
+    else if (o && o.error) body = `<div class="werr">${esc(o.error)}</div>`;
+  } else {
+    label = state === "run" ? `<span class="shimmer">${esc(t("reading", host))}</span>` : esc(state === "ok" ? t("read", host) : t("readBad", host));
+    if (o && !o.error) body = `<div class="wpage"><a href="${esc(o.url || safeUrl(tc.q))}" target="_blank" rel="noopener noreferrer">${fav(host)}<span class="wt" dir="auto">${esc(o.title || host)}</span></a>${o.preview ? `<p dir="auto">${esc(o.preview)}${o.chars > o.preview.length ? "…" : ""}</p>` : ""}</div>`;
+    else if (o && o.error) body = `<div class="werr">${esc(o.error)}</div>`;
+  }
+  el.innerHTML = `<details class="tool web ${state}"${openNow ? " open" : ""}><summary><span class="tico">${search ? IC.globe : fav(host) || IC.page}</span><span class="wl">${label}${extra}</span>${body ? IC.chev : ""}</summary>${body ? `<div class="tbox">${body}</div>` : ""}</details>`;
+  if (!body) el.querySelector("summary").addEventListener("click", (e) => e.preventDefault());
+}
+/** The "Sources" pill in an answer's footer: the first three site icons + the count; it opens the list under the answer. */
+function srcBtn(m) {
+  const src = webSources(m); if (!src.length) return "";
+  const hs = [...new Set(src.map((x) => hostOf(x.url)))].slice(0, 3);
+  return `<button class="srcbtn" type="button" data-a="sources" aria-label="${esc(t("nSources", src.length))}"><span class="favs">${hs.map(fav).join("")}</span><span>${esc(t("sources"))}</span><span class="n">${src.length}</span></button>`;
+}
+function srcList(m) {
+  return `<div class="srch">${esc(t("sources"))}</div><ol>${webSources(m).map((x) => { const h = hostOf(x.url); return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${fav(h)}<span class="wt" dir="auto">${esc(x.title || h)}</span><span class="wh">${esc(h)}</span></a></li>`; }).join("")}</ol>`;
+}
+/** Every web page an answer used: the pages it read first, then the search hits it linked to. */
+function webSources(m) {
+  const read = [], seen = new Set(), hits = new Map();
+  for (const tc of m.tools || []) {
+    if (tc.name === "open_url" && tc.out && !tc.out.error) { const u = tc.out.url || safeUrl(tc.q); if (u && !seen.has(u)) { seen.add(u); read.push({ url: u, title: tc.out.title || hostOf(u) }); } }
+    if (tc.name === "web_search" && tc.out && tc.out.results) for (const x of tc.out.results) if (!hits.has(x.url)) hits.set(x.url, x);
+  }
+  const ans = splitThink(m).ans, linked = [];
+  for (const [u, x] of hits) if (!seen.has(u) && ans.includes(u)) { seen.add(u); linked.push({ url: u, title: x.title || hostOf(u) }); }
+  return [...read, ...linked];
+}
+/** Links in the answer that point at a page the answer searched or read → small chips with the site's icon. */
+function citeLinks(root, m) {
+  const known = new Set();
+  for (const tc of m.tools || []) {
+    if (tc.name === "open_url") { known.add(tc.q); if (tc.out && tc.out.url) known.add(tc.out.url); }
+    if (tc.name === "web_search" && tc.out && tc.out.results) tc.out.results.forEach((x) => known.add(x.url));
+  }
+  if (!known.size) return;
+  const norm = (u) => String(u).replace(/[#?].*$/, "").replace(/\/+$/, "");
+  const kn = new Set([...known].map(norm));
+  root.querySelectorAll(".md a[href]").forEach((a) => {
+    if (a.classList.contains("cite")) return;
+    const h = a.getAttribute("href");
+    if (!kn.has(norm(h))) return;
+    const host = hostOf(h);
+    a.classList.add("cite"); a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = h;
+    a.insertAdjacentHTML("afterbegin", fav(host));
+    // "([python.org](…))" → drop the brackets around the chip
+    const p = a.previousSibling, n = a.nextSibling;
+    if (p && p.nodeType === 3 && /\($/.test(p.nodeValue) && n && n.nodeType === 3 && /^\)/.test(n.nodeValue)) { p.nodeValue = p.nodeValue.replace(/\s*\($/, " "); n.nodeValue = n.nodeValue.slice(1); }
+  });
 }
 function errCard(code) {
   const e = t("errs")[code] || t("errs").other;
@@ -814,6 +898,13 @@ thread.addEventListener("click", async (e) => {
   else if (a === "speak") readAloud(b, m);
   else if (a === "share") { try { await navigator.share({ text: splitThink(m).ans }); } catch (e) { /* closed */ } }
   else if (a === "regen" || a === "retry") regenerate(m);
+  else if (a === "sources") {
+    const body = el.querySelector(".abody"); let sp = body && body.querySelector(":scope > .srcs");
+    if (!body) return;
+    if (!sp) { sp = document.createElement("div"); sp.className = "srcs"; sp.hidden = true; body.appendChild(sp); }
+    sp.hidden = !sp.hidden; if (!sp.hidden) sp.innerHTML = srcList(m);
+    b.classList.toggle("on", !sp.hidden); b.setAttribute("aria-expanded", String(!sp.hidden));
+  }
   else if (a === "edit") startEdit(el, m);
   else if (a === "vprev" || a === "vnext") {
     if (busy && busy.chat === cur) { toast(t("stillAnswering")); return; }
@@ -1025,6 +1116,8 @@ function aiHistoryText(m) {
   for (const tc of tools) {
     const at = Math.min(tc.at || 0, ans.length);
     out += ans.slice(prev, at); prev = at;
+    if (tc.name === "web_search") { const r = (tc.out && tc.out.results) || []; out += `\n\n[I searched the web for "${tc.q}"${r.length ? ": " + r.slice(0, 5).map((x, i) => `${i + 1}. ${x.title} ${x.url}`).join("; ") : tc.out && tc.out.error ? ": failed" : ": no results"}]\n\n`; continue; }
+    if (tc.name === "open_url") { out += `\n\n[I read ${tc.q}${tc.out && !tc.out.error ? ` ("${tc.out.title}")` : ": it did not open"}]\n\n`; continue; }
     const o = tc.out || {}, res = [o.stdout && cut(o.stdout, 1500), o.error && cut(o.error, 800)].filter(Boolean).join("\n") || "(no output)";
     out += `\n\n[I ran this ${tc.lang} in the sandbox]\n\`\`\`${tc.lang}\n${cut(tc.code, 4000)}\n\`\`\`\nOutput:\n\`\`\`\n${res}\n\`\`\`${o.images && o.images.length ? `\n[${o.images.length} chart(s) shown]` : ""}\n\n`;
   }
@@ -1054,10 +1147,14 @@ async function generate(c, sib) {
   const schedule = () => { if (!raf && !finished) raf = requestAnimationFrame(() => (performance.now() - lastPaint > 70 ? paint() : (raf = 0, setTimeout(schedule, 70)))); };
   const tick = setInterval(schedule, 1000);   // the seconds counter keeps moving while the model is silent
   try {
-    const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp, tools: S.tools !== false, ...(S.tools !== false ? { files: sandboxFiles(c, m) } : {}) }, (o) => {
+    const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp, tools: S.tools !== false, web: S.web !== false, ...(S.tools !== false ? { files: sandboxFiles(c, m) } : {}) }, (o) => {
       if (o.r) m.think += o.r;
-      if (o.tool) { (m.tools = m.tools || []).push({ id: String(o.tool.id), lang: o.tool.lang === "javascript" ? "javascript" : "python", code: String(o.tool.code || ""), at: splitThink(m).ans.length, t0: Date.now() }); }
-      if (o.tool_out) { const tc = (m.tools || []).find((x) => x.id === String(o.tool_out.id)); if (tc) { const r = o.tool_out; tc.out = { stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error ? String(r.error) : "", timeout: !!r.timeout, images: (r.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) }; tc.ms = r.ms || Date.now() - tc.t0; } }
+      if (o.tool) {
+        const at = splitThink(m).ans.length, tl = (m.tools = m.tools || []), nm = String(o.tool.name || "run_code");
+        if (WEB_TOOL[nm]) tl.push({ id: String(o.tool.id), name: nm, q: String(nm === "web_search" ? o.tool.query || "" : o.tool.url || "").slice(0, 2000), at, t0: Date.now() });
+        else tl.push({ id: String(o.tool.id), lang: o.tool.lang === "javascript" ? "javascript" : "python", code: String(o.tool.code || ""), at, t0: Date.now() });
+      }
+      if (o.tool_out) { const tc = (m.tools || []).find((x) => x.id === String(o.tool_out.id)); if (tc && tc.name && WEB_TOOL[tc.name]) { tc.out = webOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; } else if (tc) { const r = o.tool_out; tc.out = { stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error ? String(r.error) : "", timeout: !!r.timeout, images: (r.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) }; tc.ms = r.ms || Date.now() - tc.t0; } }
       if (o.t) { m.content += o.t; if (!firstAns && splitThink(m).ans) { firstAns = Date.now(); if (splitThink(m).think) m.thinkMs = firstAns - m.ts; } }
       schedule();
     }, busy.abort.signal);
@@ -1540,7 +1637,7 @@ function paintAccount() {
 }
 function paintSettings() {
   paintAccount(); applyFont();
-  $("thinkOpen").checked = !!S.thinkOpen; $("enterSend").checked = !!S.enterSend; $("runCode").checked = S.tools !== false;
+  $("thinkOpen").checked = !!S.thinkOpen; $("enterSend").checked = !!S.enterSend; $("runCode").checked = S.tools !== false; $("webSearch").checked = S.web !== false;
   $("persona").value = S.persona || ""; $("temp").value = S.temp;
   $("verTxt").textContent = "AIM AI " + VERSION;
   $("hintKey").hidden = !S.enterSend;
@@ -1554,6 +1651,7 @@ $("fontMinus").onclick = () => { S.font = Math.max(13, S.font - 1); applyFont();
 $("fontPlus").onclick = () => { S.font = Math.min(22, S.font + 1); applyFont(); };
 $("thinkOpen").onchange = (e) => { S.thinkOpen = e.target.checked; };
 $("runCode").onchange = (e) => { S.tools = e.target.checked; };
+$("webSearch").onchange = (e) => { S.web = e.target.checked; };
 $("enterSend").onchange = (e) => { S.enterSend = e.target.checked; $("hintKey").hidden = !S.enterSend; };
 $("persona").addEventListener("input", (e) => { S.persona = e.target.value.slice(0, 4000); });
 $("personaChips").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const p = $("persona"); p.value = (p.value.trim() ? p.value.trim() + "\n" : "") + b.dataset.p; S.persona = p.value; };
