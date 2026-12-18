@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.5 · 2026-12-18";
+const VERSION = "0.3.6 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -36,6 +36,7 @@ const IC = {
   pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   send: '<svg viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5 17.5 11"/></svg>',
   stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
   speak: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>',
 };
@@ -51,7 +52,7 @@ const I18N = {
     status: "Status", latency: "Response time", lastSpeed: "Last speed", recheck: "Check again", toBottom: "Scroll to the end",
     greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach photos or files",
     hintKey: "Enter to send · Shift+Enter for a new line", hintQueue: "Enter to queue · Esc to stop", queue: "Send after this answer", queueKey: "Send after this answer (Ctrl+Enter)", phQueue: "Write the next message, it waits in line", queued: "Queued", unqueue: "Remove from the queue", editQueued: "Edit", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
-    dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…", runCode: "Run code to check answers", runCodeSub: "Python and JavaScript in a sandbox on the Mac", toolRun: (l) => `Running ${l}…`, toolOk: (l) => `Ran ${l}`, toolBad: (l) => `${l} error`, toolOut: "Output", toolNoOut: "No output", toolCode: "Code", toolTimeout: "Stopped: too long", chart: "Chart",
+    dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…", runCode: "Run code to check answers", runCodeSub: "Python and JavaScript in a sandbox on the Mac", toolRun: (l) => `Running ${l}…`, toolOk: (l) => `Ran ${l}`, toolBad: (l) => `${l} error`, toolOut: "Output", toolNoOut: "No output", toolCode: "Code", toolTimeout: "Stopped: too long", chart: "Chart", run: "Run", runAgain: "Run again", runningNow: "Running…", hideOut: "Hide output", runFiles: (n) => `${n} attached file${n === 1 ? "" : "s"} in the folder`, runFail: "The sandbox on the Mac isn't answering",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
     dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
@@ -109,7 +110,7 @@ const I18N = {
     status: "מצב", latency: "זמן תגובה", lastSpeed: "מהירות אחרונה", recheck: "בדוק שוב", toBottom: "לסוף השיחה",
     greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף תמונות או קבצים",
     hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", hintQueue: "Enter לתור · Esc לעצירה", queue: "לשלוח אחרי התשובה הזאת", queueKey: "לשלוח אחרי התשובה הזאת (Ctrl+Enter)", phQueue: "כתבו את ההודעה הבאה, היא תחכה בתור", queued: "בתור", unqueue: "הסרה מהתור", editQueued: "עריכה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
-    dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…", runCode: "להריץ קוד כדי לבדוק תשובות", runCodeSub: "Python ו-JavaScript בארגז חול על המק", toolRun: (l) => `מריץ ${l}…`, toolOk: (l) => `הרצתי ${l}`, toolBad: (l) => `שגיאה ב-${l}`, toolOut: "פלט", toolNoOut: "אין פלט", toolCode: "קוד", toolTimeout: "נעצר: ארוך מדי", chart: "תרשים",
+    dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…", runCode: "להריץ קוד כדי לבדוק תשובות", runCodeSub: "Python ו-JavaScript בארגז חול על המק", toolRun: (l) => `מריץ ${l}…`, toolOk: (l) => `הרצתי ${l}`, toolBad: (l) => `שגיאה ב-${l}`, toolOut: "פלט", toolNoOut: "אין פלט", toolCode: "קוד", toolTimeout: "נעצר: ארוך מדי", chart: "תרשים", run: "הרצה", runAgain: "להריץ שוב", runningNow: "מריץ…", hideOut: "הסתרת הפלט", runFiles: (n) => (n === 1 ? "קובץ מצורף אחד בתיקייה" : `${n} קבצים מצורפים בתיקייה`), runFail: "ארגז החול במק לא עונה",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
     dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
@@ -442,7 +443,7 @@ marked.use({
     code({ text, lang }) {
       const l = String(lang || "").trim().split(/\s+/)[0];
       const label = LANG_LABEL[l.toLowerCase()] ?? l.toLowerCase();
-      return `<div class="code"><div class="code-h"><span class="lang">${esc(label || "code")}</span></div><pre><code class="hljs">${highlight(text, l)}</code></pre></div>`;
+      return `<div class="code" data-lang="${esc(l.toLowerCase())}"><div class="code-h"><span class="lang">${esc(label || "code")}</span></div><pre><code class="hljs">${highlight(text, l)}</code></pre></div>`;
     },
     html({ text }) { return esc(text); },   // the model's raw HTML is shown as text, never run
   },
@@ -459,6 +460,7 @@ function mdInto(el, src, live) {
   // after sanitising: our own pieces (copy buttons; KaTeX's trusted output in place of the math placeholders)
   el.querySelectorAll(".mathph").forEach((n) => { n.outerHTML = renderMath(n.getAttribute("data-tex") || "", n.getAttribute("data-d") === "1"); });
   el.querySelectorAll(".code-h").forEach((h) => h.insertAdjacentHTML("beforeend", `<button class="copybtn" type="button">${IC.copy}<span>${t("copy")}</span></button>`));
+  if (!live) el.querySelectorAll(".code[data-lang]").forEach((b) => { const lang = RUN_LANG[b.dataset.lang]; if (lang) addRunBtn(b, lang); });
   el.querySelectorAll("table").forEach((tb) => { if (!tb.parentElement.classList.contains("tablewrap")) { const w = document.createElement("div"); w.className = "tablewrap"; w.dir = majorityDir(tb.textContent); tb.replaceWith(w); w.appendChild(tb); } });
   el.querySelectorAll("th, td").forEach((n) => n.setAttribute("dir", "auto"));
   if (live) {
@@ -473,6 +475,72 @@ document.addEventListener("click", (e) => {
   const code = b.closest(".code")?.querySelector("pre code"); if (!code) return;
   copyText(code.textContent).then(() => flashDone(b, t("copied")));
 });
+
+/* ---------- "Run" on a Python / JavaScript block: the sandbox on the Mac (op aimai-run), with the chat's attached files ---------- */
+const RUN_LANG = { python: "python", py: "python", python3: "python", javascript: "javascript", js: "javascript", node: "javascript", mjs: "javascript" };
+const runCache = new Map();   // code text → {lang, out, ms} | {lang, t0} while running: the panel comes back when the message is drawn again
+function addRunBtn(b, lang) {
+  const code = b.querySelector("pre code")?.textContent || "";
+  if (!code.trim()) return;
+  b.dataset.run = lang;
+  b.querySelector(".code-h").insertAdjacentHTML("beforeend", `<button class="runbtn" type="button" data-a="runblk">${IC.play}<span>${t("run")}</span></button>`);
+  const r = runCache.get(code); if (r && r.lang === lang) paintRun(b, r);
+}
+const DOC_EXTS = new Set(["pdf", "docx", "xlsx", "xlsm", "pptx", "odt", "ods", "odp"]);
+function b64Bytes(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+/** The attached files of the chat (live path, up to `upto`), as the sandbox gets them: text as is, documents as their text (+".txt"), photos as JPEG. Newest wins on a name clash. */
+function sandboxFiles(c, upto) {
+  const byName = new Map(); if (!c) return [];
+  for (const m of c.messages) {
+    if (m === upto) break;
+    if (m.role !== "user") continue;
+    for (const f of m.files || []) {
+      let name = String(f.name || "file").split(/[\\/]/).pop() || "file", b64 = "";
+      if (f.img) { const i = f.img.indexOf(","); b64 = i > 0 ? f.img.slice(i + 1) : ""; if (!/\.(jpe?g)$/i.test(name)) name = name.replace(/\.[a-z0-9]+$/i, "") + ".jpg"; }
+      else { b64 = b64Bytes(new TextEncoder().encode(f.text || "")); if (DOC_EXTS.has(extOf(name))) name += ".txt"; }
+      if (name.startsWith(".")) name = "_" + name;
+      if (b64) { byName.delete(name); byName.set(name, { name, b64 }); }
+    }
+  }
+  const out = []; let total = 0;
+  for (const f of [...byName.values()].reverse()) { if (out.length >= 20 || (total += f.b64.length) > 24_000_000) break; out.push(f); }
+  return out.reverse();
+}
+function paintRun(b, r) {
+  const btn = b.querySelector(".runbtn"), running = !r.out;
+  if (btn) { btn.disabled = running; btn.classList.toggle("busy", running); btn.innerHTML = IC.play + `<span>${esc(running ? t("runningNow") : t("runAgain"))}</span>`; }
+  let p = b.nextElementSibling;
+  if (!p || !p.classList.contains("runout")) { p = document.createElement("div"); p.className = "runout"; b.after(p); }
+  const o = r.out, name = LANG_NAME[r.lang] || r.lang;
+  if (running) { p.innerHTML = `<div class="tout"><div class="tout-h"><span class="shimmer">${esc(t("toolRun", name))}</span></div></div>`; return; }
+  const outTxt = [o.stdout, o.stderr].filter(Boolean).join(o.stdout && o.stderr ? "\n" : "");
+  const time = r.ms ? (r.ms / 1000).toFixed(1) + t("secShort") : "";
+  p.innerHTML = `<div class="tout ${o.error ? "bad" : "ok"}"><div class="tout-h"><span>${esc(o.error ? (o.timeout ? t("toolTimeout") : t("toolBad", name)) : t("toolOut"))}${time ? ` · ${esc(time)}` : ""}${r.nf ? ` · ${esc(t("runFiles", r.nf))}` : ""}</span><button class="act rclose" type="button" data-a="runhide" aria-label="${esc(t("hideOut"))}" title="${esc(t("hideOut"))}">✕</button></div>${outTxt ? `<pre dir="ltr">${esc(outTxt.slice(0, 20000))}</pre>` : o.error ? "" : `<div class="tnone">${esc(t("toolNoOut"))}</div>`}${o.error ? `<pre class="terr" dir="ltr">${esc(o.error.slice(0, 8000))}</pre>` : ""}</div>${o.images.length ? `<div class="timgs">${o.images.map((x, i) => `<button type="button" class="timg" data-rimg="${i}" aria-label="${esc(t("chart"))}"><img alt="${esc(t("chart"))}" src="data:image/png;base64,${x}"></button>`).join("")}</div>` : ""}`;
+}
+async function runBlock(b) {
+  const lang = b.dataset.run, code = b.querySelector("pre code")?.textContent || "";
+  if (!lang || !code.trim()) return;
+  const m = msgOf(b), files = sandboxFiles(cur, m && m.role === "user" ? (cur.messages[cur.messages.indexOf(m) + 1] || null) : m);
+  const r = { lang, t0: Date.now() }; runCache.set(code, r);
+  const each = () => document.querySelectorAll(".code[data-run]").forEach((x) => { if (x.dataset.run === lang && x.querySelector("pre code")?.textContent === code) paintRun(x, r); });
+  each();
+  try {
+    const j = await apiJson({ op: "aimai-run", lang, code, files });
+    r.out = { stdout: String(j.stdout || ""), stderr: String(j.stderr || ""), error: j.error ? String(j.error) : "", timeout: !!j.timeout, images: (j.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) };
+    r.ms = j.ms || Date.now() - r.t0; r.nf = files.length;
+  } catch (e) {
+    r.out = { stdout: "", stderr: "", error: e.code === 401 ? t("errs").signin[0] : t("runFail"), timeout: false, images: [] }; r.ms = 0;
+  }
+  each();
+}
+document.addEventListener("click", (e) => {
+  const rb = e.target.closest("[data-a=runblk]");
+  if (rb) { e.stopPropagation(); const b = rb.closest(".code"); if (b && !rb.disabled) runBlock(b); return; }
+  const rh = e.target.closest("[data-a=runhide]");
+  if (rh) { e.stopPropagation(); const p = rh.closest(".runout"), b = p && p.previousElementSibling; const code = b && b.querySelector("pre code")?.textContent; if (code) runCache.delete(code); const btn = b && b.querySelector(".runbtn"); if (btn) btn.innerHTML = IC.play + `<span>${esc(t("run"))}</span>`; p && p.remove(); return; }
+  const ri = e.target.closest("[data-rimg]");
+  if (ri) { e.stopPropagation(); const img = ri.querySelector("img"); if (img) viewFile({ img: img.src, name: t("chart") }); }
+}, true);
 
 /* ---------- thinking: <think>…</think> in the text, or the server's separate reasoning pieces ---------- */
 function splitThink(m) {
@@ -986,7 +1054,7 @@ async function generate(c, sib) {
   const schedule = () => { if (!raf && !finished) raf = requestAnimationFrame(() => (performance.now() - lastPaint > 70 ? paint() : (raf = 0, setTimeout(schedule, 70)))); };
   const tick = setInterval(schedule, 1000);   // the seconds counter keeps moving while the model is silent
   try {
-    const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp, tools: S.tools !== false }, (o) => {
+    const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp, tools: S.tools !== false, ...(S.tools !== false ? { files: sandboxFiles(c, m) } : {}) }, (o) => {
       if (o.r) m.think += o.r;
       if (o.tool) { (m.tools = m.tools || []).push({ id: String(o.tool.id), lang: o.tool.lang === "javascript" ? "javascript" : "python", code: String(o.tool.code || ""), at: splitThink(m).ans.length, t0: Date.now() }); }
       if (o.tool_out) { const tc = (m.tools || []).find((x) => x.id === String(o.tool_out.id)); if (tc) { const r = o.tool_out; tc.out = { stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error ? String(r.error) : "", timeout: !!r.timeout, images: (r.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) }; tc.ms = r.ms || Date.now() - tc.t0; } }

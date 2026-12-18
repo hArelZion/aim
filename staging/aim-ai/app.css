@@ -298,8 +298,8 @@ kbd { font: 500 .7rem/1 var(--font-ui); letter-spacing: .02em; color: var(--fain
 .code { margin: 0 0 1em; border-radius: 14px; overflow: hidden; border: 1px solid var(--line-2); background: var(--code-bg); direction: ltr; text-align: left; }
 .code-h { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 6px 0 14px; background: var(--code-head); border-bottom: 1px solid var(--line); font: 500 .76rem var(--font-ui); color: var(--muted); }
 .code-h .lang { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: lowercase; font-family: var(--font-mono); }
-.copybtn { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: .76rem; font-family: var(--font-ui); transition: background .15s, color .15s; }
-.copybtn:hover { background: var(--raise); color: var(--ink); }
+.copybtn, .runbtn { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: .76rem; font-family: var(--font-ui); transition: background .15s, color .15s; }
+.copybtn:hover, .runbtn:hover { background: var(--raise); color: var(--ink); }
 .copybtn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .copybtn.done { color: var(--ok); }
 .code pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: .84rem/1.62 var(--font-mono); tab-size: 4; }
@@ -633,3 +633,13 @@ html.kb .composer { transition: none; }   /* the keyboard moves it: no second an
 .timg img { display: block; max-width: 100%; max-height: 420px; height: auto; }
 .ssub { display: block; margin-top: 2px; font-size: .78rem; color: var(--faint); }
 @media (prefers-reduced-motion: reduce) { .tool.run .tico { animation: none; } }
+/* Run on a code block (0.3.6) */
+.runbtn svg { fill: currentColor; stroke: none; width: 13px; height: 13px; }
+.runbtn.busy { color: var(--accent, var(--ink)); cursor: default; }
+.runbtn.busy svg { animation: runpulse 1s ease-in-out infinite; }
+@keyframes runpulse { 50% { opacity: .35; } }
+.runout { margin: -6px 0 14px; }
+.runout .tout-h { justify-content: space-between; gap: 8px; padding-inline-end: 4px; }
+.runout .tout-h > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runout .rclose { width: 24px; height: 24px; min-width: 24px; font-size: .8rem; }
+.runout .tout.bad { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
