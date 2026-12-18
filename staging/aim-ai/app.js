@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.2 · 2026-12-18";
+const VERSION = "0.3.3 · 2026-12-18";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -49,7 +49,7 @@ const I18N = {
     checking: "Checking…", online: "Online", slow: "Slow", offline: "Offline", loadingS: "Loading…", busyS: "Busy",
     status: "Status", latency: "Response time", lastSpeed: "Last speed", recheck: "Check again", toBottom: "Scroll to the end",
     greeting: "What are we working on?", placeholder: "Ask AIM AI", attach: "Attach photos or files",
-    hintKey: "Enter to send · Shift+Enter for a new line", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
+    hintKey: "Enter to send · Shift+Enter for a new line", hintQueue: "Enter to queue · Esc to stop", queue: "Send after this answer", queueKey: "Send after this answer (Ctrl+Enter)", phQueue: "Write the next message, it waits in line", queued: "Queued", unqueue: "Remove from the queue", editQueued: "Edit", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
     dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
@@ -106,7 +106,7 @@ const I18N = {
     checking: "בודק…", online: "זמין", slow: "איטי", offline: "לא זמין", loadingS: "נטען…", busyS: "עסוק",
     status: "מצב", latency: "זמן תגובה", lastSpeed: "מהירות אחרונה", recheck: "בדוק שוב", toBottom: "לסוף השיחה",
     greeting: "על מה עובדים היום?", placeholder: "שאל את AIM AI", attach: "צירוף תמונות או קבצים",
-    hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
+    hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", hintQueue: "Enter לתור · Esc לעצירה", queue: "לשלוח אחרי התשובה הזאת", queueKey: "לשלוח אחרי התשובה הזאת (Ctrl+Enter)", phQueue: "כתבו את ההודעה הבאה, היא תחכה בתור", queued: "בתור", unqueue: "הסרה מהתור", editQueued: "עריכה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
     dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
@@ -552,7 +552,7 @@ function renderThread() {
   $("top").classList.toggle("scrolled", !empty && scroller.scrollTop > 4);
   $("ctitle").textContent = cur && cur.title || "";
   document.title = cur && cur.title ? cur.title + " · AIM AI" : "AIM AI";
-  paintSend();
+  paintSend(); paintQueue();
 }
 function markLast() {
   thread.querySelectorAll(".msg.ai.last").forEach((n) => n.classList.remove("last"));
@@ -773,14 +773,63 @@ function paintSend() {
   else if (!s.firstElementChild) s.innerHTML = IC.send;
   s.setAttribute("aria-label", mine ? t("stop") : t("send"));
   s.title = mine ? t("stopEsc") : t("send");
-  s.disabled = !mine && (!!busy || docsReading > 0 || (!input.value.trim() && !atts.length));
+  const has = !!(input.value.trim() || atts.length) && docsReading === 0;
+  s.disabled = !mine && !has;   // busy in another chat: the arrow queues the message here
+  if (!mine && busy) s.title = t("queueKey");
+  const qb = $("queueBtn"); qb.hidden = !(mine && has); qb.title = coarse.matches ? t("queue") : t("queueKey");
+  const ph = busy ? t("phQueue") : t("placeholder");
+  if (input.placeholder !== ph) input.placeholder = ph;
+  const hk = $("hintKey"), hkT = busy ? t("hintQueue") : t("hintKey"); if (hk.textContent !== hkT) hk.textContent = hkT;
+}
+/* ---------- queue: a message sent while the model is still answering waits in line and goes when the answer ends ---------- */
+const msgFiles = (files) => files.map((f) => (f.img ? { name: f.name, size: f.size, img: f.img, w: f.w, h: f.h } : { name: f.name, size: f.size, text: f.text, ...(f.pages ? { pages: f.pages } : {}) }));
+function queueFromInput() {
+  const tx = input.value.trim();
+  if ((!tx && !atts.length) || docsReading > 0) return;
+  if (!Auth.read()) { needSignIn(); return; }
+  if (!cur) {
+    const now = nowIso();
+    cur = { id: uid(), title: titleFrom(tx, atts), pinned: false, created_at: now, updated_at: now, messages: [], dirty: true };
+    chats.set(cur.id, cur); setHash();
+  }
+  (cur.queue = cur.queue || []).push({ id: uid(), text: tx, files: msgFiles(atts) });
+  input.value = ""; atts = []; paintAtts(); autoGrow(); paintQueue(); paintSend();
+}
+function paintQueue() {
+  const box = $("queued"), q = (cur && cur.queue) || [];
+  box.hidden = !q.length;
+  const seen = paintQueue.seen || (paintQueue.seen = new Set());   // only a newly queued item animates in
+  box.innerHTML = q.map((x, i) => `<div class="qitem${seen.has(x.id) ? "" : " new"}" data-i="${i}"><span class="qk">${t("queued")}</span><span class="qt" dir="auto">${esc(x.text || (x.files[0] && x.files[0].name) || "")}</span>${x.files.length ? `<span class="qf">+${x.files.length}</span>` : ""}${actBtn("qedit", t("editQueued"), IC.edit)}<button class="act" type="button" data-a="qrm" aria-label="${esc(t("unqueue"))}" title="${esc(t("unqueue"))}">✕</button></div>`).join("");
+  q.forEach((x) => seen.add(x.id));
+}
+$("queued").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]"); if (!b || !cur || !cur.queue) return;
+  const i = +b.closest(".qitem").dataset.i, x = cur.queue[i]; if (!x) return;
+  cur.queue.splice(i, 1);
+  if (b.dataset.a === "qedit") {   // back into the box (after whatever is already typed there)
+    input.value = input.value.trim() ? input.value.trim() + "\n\n" + x.text : x.text;
+    atts = [...atts, ...x.files].slice(0, MAX_FILES); paintAtts(); autoGrow(); input.focus();
+  }
+  paintQueue(); paintSend();
+});
+$("queueBtn").onclick = () => queueFromInput();
+/** After an answer ends: the next queued message (this chat first) is sent. */
+function runQueue(first) {
+  if (busy) return;
+  const c = [first, ...chats.values()].find((x) => x && x.queue && x.queue.length && Array.isArray(x.messages)); if (!c) return;
+  const x = c.queue.shift();
+  const m = { id: uid(), role: "user", content: x.text, files: x.files, ts: Date.now() };
+  c.messages.push(m); c.updated_at = nowIso();
+  if (cur === c) { freshId = m.id; renderThread(); }
+  paintQueue(); renderList();
+  generate(c);
 }
 input.addEventListener("input", () => { autoGrow(); paintSend(); });
 input.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
-  if (e.ctrlKey || e.metaKey || (!coarse.matches && S.enterSend)) { e.preventDefault(); if (!busy) sendFromInput(); }
+  if (e.ctrlKey || e.metaKey || (!coarse.matches && S.enterSend)) { e.preventDefault(); if (busy) queueFromInput(); else sendFromInput(); }
 });
-$("sendBtn").onclick = () => { if (busy && busy.chat === cur) stopNow(); else sendFromInput(); };
+$("sendBtn").onclick = () => { if (busy && busy.chat === cur) stopNow(); else if (busy) queueFromInput(); else sendFromInput(); };
 function stopNow() { if (busy) busy.abort.abort(); }
 function sendFromInput() {
   const tx = input.value.trim();
@@ -802,7 +851,7 @@ function send(text, files) {
     chats.set(cur.id, cur); setHash();
   }
   if (cur.messages === null) { toast(t("stillLoading")); return false; }
-  const m = { id: uid(), role: "user", content: text, files: files.map((f) => (f.img ? { name: f.name, size: f.size, img: f.img, w: f.w, h: f.h } : { name: f.name, size: f.size, text: f.text, ...(f.pages ? { pages: f.pages } : {}) })), ts: Date.now() };
+  const m = { id: uid(), role: "user", content: text, files: msgFiles(files), ts: Date.now() };
   cur.messages.push(m);
   cur.updated_at = nowIso();
   freshId = m.id;
@@ -891,6 +940,7 @@ async function generate(c, sib) {
   const e2 = elNow();
   if (e2) { paintAI(e2, m, false); markLast(); }
   paintSend(); renderList(); paintPop();
+  if (!m.err) setTimeout(() => runQueue(c), 350); else if (cur === c) paintQueue();   // after an error the queue waits
   await persist(c);
 }
 

@@ -87,12 +87,13 @@
     <footer class="composer" id="composer">
       <div class="wrap">
         <div class="sugg" id="sugg"></div>
+        <div class="queued" id="queued" hidden></div>
         <div class="cbox" id="cbox">
           <div class="atts" id="atts" hidden></div>
           <button class="ib round" id="attachBtn" type="button" data-i18n-aria="attach"><svg viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
           <textarea id="input" rows="1" data-i18n-ph="placeholder" enterkeyhint="send" dir="auto" autocomplete="off"></textarea>
           <span class="hintkey" id="hintKey" data-i18n="hintKey"></span>
-          <button class="send" id="sendBtn" type="button" disabled><svg viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5 17.5 11"/></svg></button>
+          <div class="sendbox"><button class="send q" id="queueBtn" type="button" data-i18n-aria="queue" hidden><svg viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5 17.5 11"/></svg></button><button class="send" id="sendBtn" type="button" disabled><svg viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5 17.5 11"/></svg></button></div>
         </div>
         <p class="disclaimer" data-i18n="disclaimer"></p>
       </div>
