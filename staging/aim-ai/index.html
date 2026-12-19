@@ -123,6 +123,10 @@
         <label class="srow"><span><span data-i18n="memUse"></span><small class="ssub" data-i18n="memUseSub"></small></span><input type="checkbox" class="sw" id="memUse"></label>
         <div class="srow"><span><span data-i18n="memManage"></span><small class="ssub" id="memCount"></small></span><button class="ghost sm" id="memOpen" type="button" data-i18n="memManageBtn"></button></div>
       </div>
+      <div class="gh" id="taskHead" data-i18n="tasks"></div>
+      <div class="group">
+        <div class="srow"><span><span data-i18n="taskManage"></span><small class="ssub" id="taskCount"></small></span><button class="ghost sm" id="taskOpen" type="button" data-i18n="memManageBtn"></button></div>
+      </div>
       <div class="gh" data-i18n="personality"></div>
       <div class="group">
         <p class="hint" data-i18n="personaHint"></p>
@@ -142,6 +146,31 @@
         <div class="srow"><span data-i18n="deleteAll"></span><button class="ghost sm warn" id="wipeBtn" type="button" data-i18n="delete"></button></div>
       </div>
       <p class="ver" id="verTxt"></p>
+    </div>
+  </section>
+</div>
+
+<!-- ===== scheduled tasks & reminders (0.5.0) ===== -->
+<div class="modal" id="taskModal" hidden>
+  <section class="mbox" role="dialog" aria-modal="true" aria-labelledby="taskTitle">
+    <div class="mhead"><b id="taskTitle" data-i18n="tasks"></b><span class="grow"></span><button class="ib" type="button" data-close data-i18n-aria="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="mbody">
+      <p class="hint" data-i18n="taskHint"></p>
+      <div class="taskbar"><button class="primary sm" type="button" id="taskNew"></button></div>
+      <form class="group taskform" id="taskForm" hidden novalidate>
+        <div class="seg" id="taskKind" role="group"><button type="button" data-v="reminder" data-i18n="taskKindR"></button><button type="button" data-v="task" data-i18n="taskKindT"></button></div>
+        <input id="tfTitle" dir="auto" maxlength="80" autocomplete="off" data-i18n-ph="taskTitlePh">
+        <textarea id="tfText" rows="3" dir="auto" maxlength="4000"></textarea>
+        <label class="tfrow"><span data-i18n="taskRepeat"></span><select id="tfRepeat"><option value="once" data-i18n="rOnce"></option><option value="daily" data-i18n="rDaily"></option><option value="weekdays" data-i18n="rWeekdays"></option><option value="weekly" data-i18n="rWeekly"></option><option value="monthly" data-i18n="rMonthly"></option></select></label>
+        <div class="tfdays chips" id="tfDays"></div>
+        <div class="tfrow2">
+          <label class="tfrow" id="tfDateRow"><span data-i18n="taskDate"></span><input type="date" id="tfDate"></label>
+          <label class="tfrow" id="tfDayRow"><span data-i18n="taskDay"></span><input type="number" id="tfDay" min="1" max="31" inputmode="numeric"></label>
+          <label class="tfrow"><span data-i18n="taskTime"></span><input type="time" id="tfTime"></label>
+        </div>
+        <div class="tfbtns"><button class="ghost sm" type="button" id="tfCancel" data-i18n="cancel"></button><button class="primary sm" type="submit" id="tfSave" data-i18n="save"></button></div>
+      </form>
+      <div class="group memlist tasklist" id="taskList"></div>
     </div>
   </section>
 </div>

@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.4.0 · 2026-12-19";
+const VERSION = "0.5.0 · 2026-12-19";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -26,6 +26,10 @@ const IC = {
   globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3z"/></svg>',
   page: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
   mem: '<svg viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   term: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg>',
   vprev: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
   vnext: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
@@ -59,6 +63,8 @@ const I18N = {
     dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…", runCode: "Run code to check answers", runCodeSub: "Python and JavaScript in a sandbox on the Mac", toolRun: (l) => `Running ${l}…`, toolOk: (l) => `Ran ${l}`, toolBad: (l) => `${l} error`, toolOut: "Output", toolNoOut: "No output", toolCode: "Code", toolTimeout: "Stopped: too long", chart: "Chart", run: "Run", runAgain: "Run again", runningNow: "Running…", hideOut: "Hide output", runFiles: (n) => `${n} attached file${n === 1 ? "" : "s"} in the folder`, runFail: "The sandbox on the Mac isn't answering", fixErr: "Fix this error", fixSlow: "Make it faster", fixAsk: (l) => `I ran this ${l} code and it failed. Find the cause, fix it and show the corrected code.`, fixAskSlow: (l) => `I ran this ${l} code and it was stopped for taking too long. Find what is slow, make it faster and show the corrected code.`, fixErrH: "Error:", fixOutH: "Output before the error:",
     webSearch: "Search the web", webSearchSub: "Looks things up and reads pages, with sources", searching: "Searching the web", searched: "Searched the web", nResults: (n) => (n === 1 ? "1 result" : `${n} results`), noResults: "No results", reading: (h) => `Reading ${h}…`, read: (h) => `Read ${h}`, readBad: (h) => `Couldn't open ${h}`, sources: "Sources", nSources: (n) => (n === 1 ? "1 source" : `${n} sources`), pagesRead: "Pages read", alsoFound: "Also found",
     memory: "Memory", memUse: "Use memory", memUseSub: "Keeps facts you ask it to remember, in every chat", memManage: "Saved memory", memManageBtn: "Manage", memN: (n) => (n === 0 ? "Nothing saved yet" : n === 1 ? "1 thing saved" : `${n} things saved`), memHint: "AIM AI saves a fact when you ask it to remember something, or when you tell it something lasting about yourself, and sees this list in every chat. Passwords and codes are never kept.", memAddPh: "Add something to remember…", memAdd: "Add", memEmpty: "Nothing saved yet. Say “remember that…” in any chat.", memDelAll: "Delete all memory", memDelAllQ: (n) => `Delete all ${n} saved facts?\nThis can't be undone.`, memEditQ: "Edit this memory", memDelQ: "Delete this memory?", memSaved: "Memory updated", memSame: "Already in memory", memForgot: "Removed from memory", memSaving: "Updating memory…", memBad: "Couldn't update memory", memFail: "Couldn't reach the memory on the Mac", memFull: "Memory is full (200). Delete some first", memOld: "Before:", memAddedToast: "Saved to memory", memGo: "Manage memory", memLoading: "Loading…",
+    tasks: "Tasks", taskManage: "Scheduled tasks", taskN: (n) => (n === 0 ? "None yet" : n === 1 ? "1 active" : `${n} active`), taskHint: "Reminders and repeating tasks reach your phone at their time, even when the app is closed. Ask in any chat (“remind me tomorrow at 9 to…”, “every morning at 8 send me the news”), or add one here.", taskNew: "New task", taskEmpty: "No tasks yet.", taskKindR: "Reminder", taskKindT: "Task", taskTitlePh: "Name (optional)", taskTextPhR: "What should I remind you?", taskTextPhT: "What should AIM AI do each time? e.g. “Send me the main news headlines”", taskRepeat: "Repeat", rOnce: "One time", rDaily: "Every day", rWeekdays: "Sunday to Thursday", rWeekly: "On some days", rMonthly: "Every month", taskDate: "Date", taskTime: "Time", taskDay: "Day of month", taskPaused: "Paused", taskFinished: "Done", taskNext: "Next", taskLast: "Last run", taskLastOk: "sent", taskLastErr: "failed", taskRunNow: "Run now", taskRunToast: "Running now. It reaches your phone within a minute", taskDelQ: "Delete this task?", taskPast: "That time has already passed", taskFull: "Too many tasks (50). Delete some first", taskBadSched: "Pick the days and the time", taskNeedText: "Write what it should be about", taskFail: "Couldn't reach the tasks on the Mac", taskSaved: "Task scheduled", taskUpdated: "Task updated", taskSame: "Already scheduled", taskCancelled: "Task cancelled", taskSaving: "Scheduling…", taskBad: "Couldn't schedule", taskGo: "Manage tasks", taskEdit: "Edit task", taskOnOff: "On", taskSavedToast: "Saved",
+    schedOnce: (d) => `Once · ${d}`, schedDaily: (tm) => `Every day at ${tm}`, schedWeekdays: (tm) => `Sunday to Thursday at ${tm}`, schedWeek: (ds, tm) => `${ds} at ${tm}`, schedMonth: (d, tm) => `Every month on day ${d} at ${tm}`, dayShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     disclaimer: "AIM AI is still learning. Double-check what matters.",
     dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
@@ -119,6 +125,8 @@ const I18N = {
     dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…", runCode: "להריץ קוד כדי לבדוק תשובות", runCodeSub: "Python ו-JavaScript בארגז חול על המק", toolRun: (l) => `מריץ ${l}…`, toolOk: (l) => `הרצתי ${l}`, toolBad: (l) => `שגיאה ב-${l}`, toolOut: "פלט", toolNoOut: "אין פלט", toolCode: "קוד", toolTimeout: "נעצר: ארוך מדי", chart: "תרשים", run: "הרצה", runAgain: "להריץ שוב", runningNow: "מריץ…", hideOut: "הסתרת הפלט", runFiles: (n) => (n === 1 ? "קובץ מצורף אחד בתיקייה" : `${n} קבצים מצורפים בתיקייה`), runFail: "ארגז החול במק לא עונה", fixErr: "תקן את השגיאה", fixSlow: "תאיץ את זה", fixAsk: (l) => `הרצתי את קוד ה-${l} הזה והוא נכשל. מצא את הסיבה, תקן אותו והצג את הקוד המתוקן.`, fixAskSlow: (l) => `הרצתי את קוד ה-${l} הזה והוא נעצר כי לקח יותר מדי זמן. מצא מה איטי, תאיץ אותו והצג את הקוד המתוקן.`, fixErrH: "השגיאה:", fixOutH: "הפלט לפני השגיאה:",
     webSearch: "חיפוש באינטרנט", webSearchSub: "מחפש וקורא דפים, עם מקורות", searching: "מחפש באינטרנט", searched: "חיפשתי באינטרנט", nResults: (n) => (n === 1 ? "תוצאה אחת" : `${n} תוצאות`), noResults: "אין תוצאות", reading: (h) => `קורא את ${h}…`, read: (h) => `קראתי את ${h}`, readBad: (h) => `לא הצלחתי לפתוח את ${h}`, sources: "מקורות", nSources: (n) => (n === 1 ? "מקור אחד" : `${n} מקורות`), pagesRead: "דפים שקראתי", alsoFound: "עוד תוצאות",
     memory: "זיכרון", memUse: "להשתמש בזיכרון", memUseSub: "שומר עובדות שביקשת שיזכור, בכל השיחות", memManage: "מה שמור בזיכרון", memManageBtn: "ניהול", memN: (n) => (n === 0 ? "עוד לא נשמר כלום" : n === 1 ? "דבר אחד שמור" : `${n} דברים שמורים`), memHint: "AIM AI שומר עובדה כשמבקשים ממנו לזכור משהו, או כשמספרים לו משהו קבוע על עצמך, ורואה את הרשימה הזו בכל שיחה. סיסמאות וקודים לא נשמרים אף פעם.", memAddPh: "להוסיף משהו לזכור…", memAdd: "הוספה", memEmpty: "עוד לא נשמר כלום. אפשר לכתוב „תזכור ש…” בכל שיחה.", memDelAll: "מחיקת כל הזיכרון", memDelAllQ: (n) => `למחוק את כל ${n} העובדות השמורות?\nאי אפשר לבטל את זה.`, memEditQ: "עריכת הזיכרון", memDelQ: "למחוק את הזיכרון הזה?", memSaved: "הזיכרון עודכן", memSame: "כבר שמור בזיכרון", memForgot: "נמחק מהזיכרון", memSaving: "מעדכן את הזיכרון…", memBad: "לא הצלחתי לעדכן את הזיכרון", memFail: "הזיכרון במק לא עונה", memFull: "הזיכרון מלא (200). צריך למחוק משהו קודם", memOld: "לפני:", memAddedToast: "נשמר בזיכרון", memGo: "ניהול הזיכרון", memLoading: "טוען…",
+    tasks: "משימות", taskManage: "משימות מתוזמנות", taskN: (n) => (n === 0 ? "עוד אין" : n === 1 ? "אחת פעילה" : `${n} פעילות`), taskHint: "תזכורות ומשימות חוזרות מגיעות לטלפון בזמן שלהן, גם כשהאפליקציה סגורה. אפשר לבקש בכל שיחה („תזכיר לי מחר ב-9 ל…”, „כל בוקר ב-8 תשלח לי את החדשות”), או להוסיף כאן.", taskNew: "משימה חדשה", taskEmpty: "עוד אין משימות.", taskKindR: "תזכורת", taskKindT: "משימה", taskTitlePh: "שם (לא חובה)", taskTextPhR: "על מה להזכיר לך?", taskTextPhT: "מה AIM AI יעשה בכל פעם? למשל „תשלח לי את כותרות החדשות”", taskRepeat: "חזרה", rOnce: "פעם אחת", rDaily: "כל יום", rWeekdays: "ראשון עד חמישי", rWeekly: "בימים מסוימים", rMonthly: "כל חודש", taskDate: "תאריך", taskTime: "שעה", taskDay: "יום בחודש", taskPaused: "מושהית", taskFinished: "בוצעה", taskNext: "הבאה", taskLast: "ריצה אחרונה", taskLastOk: "נשלחה", taskLastErr: "נכשלה", taskRunNow: "להריץ עכשיו", taskRunToast: "רצה עכשיו. תגיע לטלפון תוך דקה", taskDelQ: "למחוק את המשימה?", taskPast: "השעה הזו כבר עברה", taskFull: "יותר מדי משימות (50). צריך למחוק קודם", taskBadSched: "צריך לבחור ימים ושעה", taskNeedText: "צריך לכתוב על מה", taskFail: "המשימות במק לא עונות", taskSaved: "המשימה נקבעה", taskUpdated: "המשימה עודכנה", taskSame: "כבר מתוזמנת", taskCancelled: "המשימה בוטלה", taskSaving: "קובע…", taskBad: "לא הצלחתי לקבוע", taskGo: "ניהול המשימות", taskEdit: "עריכת משימה", taskOnOff: "פעילה", taskSavedToast: "נשמר",
+    schedOnce: (d) => `פעם אחת · ${d}`, schedDaily: (tm) => `כל יום ב-${tm}`, schedWeekdays: (tm) => `ראשון עד חמישי ב-${tm}`, schedWeek: (ds, tm) => `${ds} ב-${tm}`, schedMonth: (d, tm) => `כל חודש ב-${d} לחודש, ב-${tm}`, dayShort: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"],
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
     dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
@@ -356,7 +364,7 @@ async function apiStream(body, onPiece, signal) {
       const line = buf.slice(0, i); buf = buf.slice(i + 1);
       if (!line.trim()) continue;
       let o; try { o = JSON.parse(line); } catch (e) { continue; }
-      if (o.r || o.t || o.tool || o.tool_out) onPiece(o);
+      if (o.r || o.t || o.tool || o.tool_out || o.retract) onPiece(o);
       if (o.done) end = o;
       if (o.error) throw new AiError(503, o.error);
     }
@@ -794,6 +802,7 @@ function paintFlow(body, m, ans, tools, live) {
 function paintTool(el, tc, m) {
   if (tc.name && WEB_TOOL[tc.name]) return paintWeb(el, tc, m);
   if (tc.name && MEM_TOOL[tc.name]) return paintMemTool(el, tc);
+  if (tc.name && TASK_TOOL[tc.name]) return paintTaskTool(el, tc);
   const o = tc.out, name = LANG_NAME[tc.lang] || tc.lang;
   const state = !o ? "run" : o.error ? "bad" : "ok";
   const time = !o ? t("secs", secs(Date.now() - (tc.t0 || m.ts))) : tc.ms ? (tc.ms / 1000).toFixed(1) + t("secShort") : "";
@@ -811,6 +820,36 @@ ${o && o.images.length ? `<div class="timgs">${o.images.map((b, i) => `<button t
   } else {
     const tt = el.querySelector("summary .t"); if (tt && tt.textContent !== time) tt.textContent = time;
   }
+}
+/* ---------- scheduled tasks (0.5.0): the model's schedule_task / cancel_task = one quiet "Task scheduled" line that opens to it ---------- */
+const TASK_TOOL = { schedule_task: 1, cancel_task: 1 };
+const TASK_TZ = "Asia/Jerusalem";   // the owner's time; the server schedules in it too
+function taskOut(r) {
+  const x = r.task && typeof r.task === "object" ? r.task : null, ops = { add: 1, update: 1, same: 1, delete: 1 };
+  return { error: r.error ? String(r.error).slice(0, 300) : "", task: x && ops[x.op] ? { op: x.op, id: String(x.id || "").slice(0, 64), title: String(x.title || "").slice(0, 200), kind: x.kind === "task" ? "task" : "reminder", text: String(x.text || "").slice(0, 600), sched: x.sched && typeof x.sched === "object" ? x.sched : {}, next_run: x.next_run || null } : null };
+}
+/** A schedule in words, in the app's language (or "en" for the model's history). */
+function schedWords(sc, lang) {
+  const L = lang || LANG, T = (k, ...a) => { const v = I18N[L][k] ?? I18N.en[k]; return typeof v === "function" ? v(...a) : v; };
+  sc = sc || {};
+  if (sc.type === "once") { const [d, tm] = String(sc.at || "").split("T"); const dt = new Date(d + "T12:00:00Z"); return T("schedOnce", (isNaN(dt) ? d : dt.toLocaleDateString(L === "he" ? "he-IL" : "en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })) + ", " + (tm || "")); }
+  if (sc.type === "daily") return T("schedDaily", sc.time || "");
+  if (sc.type === "weekly") { const ds = (sc.days || []).map(Number); return ds.join() === "0,1,2,3,4" ? T("schedWeekdays", sc.time || "") : T("schedWeek", ds.map((d) => T("dayShort")[d]).join(L === "he" ? ", " : ", "), sc.time || ""); }
+  if (sc.type === "monthly") return T("schedMonth", sc.day, sc.time || "");
+  return "";
+}
+const taskWhen = (iso) => { try { return new Date(iso).toLocaleString(LANG === "he" ? "he-IL" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TASK_TZ }); } catch (e) { return ""; } };
+function paintTaskTool(el, tc) {
+  const o = tc.out, x = o && o.task;
+  const state = !o ? "run" : o.error || !x ? "bad" : "ok";
+  const sig = state + (x ? x.op + x.id : "");
+  if (el.dataset.state === sig) return;
+  el.dataset.state = sig;
+  const label = state === "run" ? `<span class="shimmer">${esc(t("taskSaving"))}</span>` : esc(state === "bad" ? t("taskBad") : x.op === "delete" ? t("taskCancelled") : x.op === "same" ? t("taskSame") : x.op === "update" ? t("taskUpdated") : t("taskSaved"));
+  const body = state === "run" ? "" : `<div class="tbox mbx">${x ? `<p class="mfact${x.op === "delete" ? " gone" : ""}" dir="auto"><b>${esc(x.title)}</b></p><p class="tsched">${esc(schedWords(x.sched))}${x.op !== "delete" && x.next_run ? ` · ${esc(t("taskNext"))}: ${esc(taskWhen(x.next_run))}` : ""}</p>${x.kind === "task" && x.text ? `<p class="mold" dir="auto">${esc(x.text)}</p>` : ""}` : tc.q ? `<p class="mfact" dir="auto">${esc(tc.q)}</p>` : ""}${o && o.error ? `<div class="werr">${esc(o.error)}</div>` : ""}<button class="ghost sm taskgo" type="button">${IC.clock}<span>${esc(t("taskGo"))}</span></button></div>`;
+  el.innerHTML = `<details class="tool mem task ${state}"><summary><span class="tico">${x && x.kind === "task" ? IC.clock : IC.bell}</span><span class="wl">${label}</span>${body ? IC.chev : ""}</summary>${body}</details>`;
+  if (!body) el.querySelector("summary").addEventListener("click", (e) => e.preventDefault());
+  const go = el.querySelector(".taskgo"); if (go) go.onclick = () => openTasks();
 }
 /* ---------- memory (0.4.0): the model's remember / forget calls = one quiet "Memory updated" line that opens to the fact ---------- */
 const MEM_TOOL = { remember: 1, forget: 1 };
@@ -1161,6 +1200,7 @@ function aiHistoryText(m) {
     out += ans.slice(prev, at); prev = at;
     if (tc.name === "web_search") { const r = (tc.out && tc.out.results) || []; out += `\n\n[I searched the web for "${tc.q}"${r.length ? ": " + r.slice(0, 5).map((x, i) => `${i + 1}. ${x.title} ${x.url}`).join("; ") : tc.out && tc.out.error ? ": failed" : ": no results"}]\n\n`; continue; }
     if (tc.name === "open_url") { out += `\n\n[I read ${tc.q}${tc.out && !tc.out.error ? ` ("${tc.out.title}")` : ": it did not open"}]\n\n`; continue; }
+    if (TASK_TOOL[tc.name]) { const x = tc.out && tc.out.task; out += x ? `\n\n[${x.op === "delete" ? "I cancelled the task" : x.op === "same" ? "Already scheduled" : x.op === "update" ? "I updated the task" : "I scheduled"} ${x.id} ${x.kind} "${x.title}": ${schedWords(x.sched, "en")}]\n\n` : `\n\n[Nothing was scheduled${tc.out && tc.out.error ? ": " + tc.out.error : ""}]\n\n`; continue; }
     if (MEM_TOOL[tc.name]) { const x = tc.out && tc.out.mem; out += x ? `\n\n[${x.op === "delete" ? "I removed from memory" : x.op === "same" ? "Already in memory" : x.op === "update" ? "I updated memory" : "I saved to memory"}: "${x.text}"]\n\n` : `\n\n[Memory was not changed${tc.out && tc.out.error ? ": " + tc.out.error : ""}]\n\n`; continue; }
     const o = tc.out || {}, res = [o.stdout && cut(o.stdout, 1500), o.error && cut(o.error, 800)].filter(Boolean).join("\n") || "(no output)";
     out += `\n\n[I ran this ${tc.lang} in the sandbox]\n\`\`\`${tc.lang}\n${cut(tc.code, 4000)}\n\`\`\`\nOutput:\n\`\`\`\n${res}\n\`\`\`${o.images && o.images.length ? `\n[${o.images.length} chart(s) shown]` : ""}\n\n`;
@@ -1193,13 +1233,18 @@ async function generate(c, sib) {
   try {
     const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp, tools: S.tools !== false, web: S.web !== false, memory: S.memory !== false, chat: c.id, ...(S.tools !== false ? { files: sandboxFiles(c, m) } : {}) }, (o) => {
       if (o.r) m.think += o.r;
+      if (o.retract) {   // the server took back an answer that claimed a schedule without making it; the corrected one follows
+        const tl = m.tools || [], keep = tl.length ? tl[tl.length - 1].at || 0 : 0, ans = splitThink(m).ans;
+        if (ans.length > keep) m.content = m.content.slice(0, m.content.length - (ans.length - keep));
+      }
       if (o.tool) {
         const at = splitThink(m).ans.length, tl = (m.tools = m.tools || []), nm = String(o.tool.name || "run_code");
         if (WEB_TOOL[nm]) tl.push({ id: String(o.tool.id), name: nm, q: String(nm === "web_search" ? o.tool.query || "" : o.tool.url || "").slice(0, 2000), at, t0: Date.now() });
         else if (MEM_TOOL[nm]) tl.push({ id: String(o.tool.id), name: nm, q: String(nm === "remember" ? o.tool.fact || "" : o.tool.target || "").slice(0, 500), at, t0: Date.now() });
+        else if (TASK_TOOL[nm]) tl.push({ id: String(o.tool.id), name: nm, q: String(nm === "schedule_task" ? o.tool.title || "" : o.tool.target || "").slice(0, 200), at, t0: Date.now() });
         else tl.push({ id: String(o.tool.id), lang: o.tool.lang === "javascript" ? "javascript" : "python", code: String(o.tool.code || ""), at, t0: Date.now() });
       }
-      if (o.tool_out) { const tc = (m.tools || []).find((x) => x.id === String(o.tool_out.id)); if (tc && tc.name && WEB_TOOL[tc.name]) { tc.out = webOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; } else if (tc && tc.name && MEM_TOOL[tc.name]) { tc.out = memOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; memItems = null; } else if (tc) { const r = o.tool_out; tc.out = { stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error ? String(r.error) : "", timeout: !!r.timeout, images: (r.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) }; tc.ms = r.ms || Date.now() - tc.t0; } }
+      if (o.tool_out) { const tc = (m.tools || []).find((x) => x.id === String(o.tool_out.id)); if (tc && tc.name && WEB_TOOL[tc.name]) { tc.out = webOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; } else if (tc && tc.name && MEM_TOOL[tc.name]) { tc.out = memOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; memItems = null; } else if (tc && tc.name && TASK_TOOL[tc.name]) { tc.out = taskOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; taskItems = null; } else if (tc) { const r = o.tool_out; tc.out = { stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error ? String(r.error) : "", timeout: !!r.timeout, images: (r.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) }; tc.ms = r.ms || Date.now() - tc.t0; } }
       if (o.t) { m.content += o.t; if (!firstAns && splitThink(m).ans) { firstAns = Date.now(); if (splitThink(m).think) m.thinkMs = firstAns - m.ts; } }
       schedule();
     }, busy.abort.signal);
@@ -1685,6 +1730,7 @@ function paintSettings() {
   $("thinkOpen").checked = !!S.thinkOpen; $("enterSend").checked = !!S.enterSend; $("runCode").checked = S.tools !== false; $("webSearch").checked = S.web !== false;
   $("memUse").checked = S.memory !== false; paintMemCount();
   if (!memItems && Auth.email()) loadMem().then(paintMemCount).catch(() => {});
+  paintTaskCount(); if (!taskItems && Auth.email()) loadTasks().then(paintTaskCount).catch(() => {});
   $("persona").value = S.persona || ""; $("temp").value = S.temp;
   $("verTxt").textContent = "AIM AI " + VERSION;
   $("hintKey").hidden = !S.enterSend;
@@ -1716,6 +1762,107 @@ $("wipeBtn").onclick = async () => {
   let fail = 0;
   for (const c of all) if (!(await deleteChat(c, true))) fail++;
   toast(fail ? t("wipeFail", fail) : t("wiped"));
+};
+/* ---------- Settings → Tasks (0.5.0): reminders and repeating tasks (server table aimai_tasks, run by the Mac every minute) ---------- */
+let taskItems = null, taskEditing = null;   // taskEditing: null = form closed, {} = new, a task = editing it
+async function loadTasks() { const j = await apiJson({ op: "aimai-task-list" }); taskItems = Array.isArray(j.items) ? j.items : []; return taskItems; }
+function paintTaskCount() { $("taskCount").textContent = taskItems ? t("taskN", taskItems.filter((x) => x.enabled).length) : ""; }
+function paintTasks(err) {
+  const box = $("taskList");
+  if (err) { box.innerHTML = `<div class="memempty bad">${esc(t("taskFail"))}</div>`; return; }
+  if (!taskItems) { box.innerHTML = `<div class="memempty"><span class="shimmer">${esc(t("memLoading"))}</span></div>`; return; }
+  if (!taskItems.length) { box.innerHTML = `<div class="memempty">${esc(t("taskEmpty"))}</div>`; return; }
+  const order = [...taskItems].sort((a, b) => (b.enabled - a.enabled) || (Date.parse(a.next_run || 0) - Date.parse(b.next_run || 0)) || (Date.parse(b.created_at) - Date.parse(a.created_at)));
+  box.innerHTML = order.map((x) => {
+    const st = x.enabled && x.next_run ? `${esc(t("taskNext"))}: ${esc(taskWhen(x.next_run))}` : esc(x.sched && x.sched.type === "once" && x.runs ? t("taskFinished") : t("taskPaused"));
+    const last = x.last_run ? ` · ${esc(t("taskLast"))}: ${esc(taskWhen(x.last_run))} ${esc(x.last_status === "error" ? t("taskLastErr") : t("taskLastOk"))}` : "";
+    return `<div class="mitem titem${x.enabled ? "" : " off"}" data-id="${esc(x.id)}"><span class="tki">${x.kind === "task" ? IC.clock : IC.bell}</span><div class="mt" dir="auto"><p>${esc(x.title || x.text)}</p><small class="tsw">${esc(schedWords(x.sched))}</small><small${x.last_status === "error" ? ' class="bad"' : ""}>${st}${last}</small></div>
+<input type="checkbox" class="sw" data-m="on"${x.enabled ? " checked" : ""} aria-label="${esc(t("taskOnOff"))}"><button class="ib sm" type="button" data-m="run" aria-label="${esc(t("taskRunNow"))}" title="${esc(t("taskRunNow"))}">${IC.play}</button><button class="ib sm" type="button" data-m="edit" aria-label="${esc(t("edit"))}" title="${esc(t("edit"))}">${IC.pen}</button><button class="ib sm" type="button" data-m="del" aria-label="${esc(t("delete"))}" title="${esc(t("delete"))}">${IC.trash}</button></div>`;
+  }).join("");
+}
+const localYmd = (d) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: TASK_TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value])); return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` }; };
+let tfKind = "reminder", tfDays = [0, 1, 2, 3, 4];
+/** Opens the form for a new task ({}), or to edit one. */
+function openTaskForm(x) {
+  taskEditing = x || {};
+  const sc = (x && x.sched) || {}, nowL = localYmd(new Date(Date.now() + 3_600_000));
+  tfKind = x && x.kind === "task" ? "task" : "reminder";
+  $("tfTitle").value = (x && x.title) || ""; $("tfText").value = (x && x.text) || "";
+  $("tfRepeat").value = sc.type === "weekly" ? (sc.days.join() === "0,1,2,3,4" ? "weekdays" : "weekly") : sc.type || "once";
+  tfDays = sc.type === "weekly" ? sc.days.map(Number) : [0, 1, 2, 3, 4];
+  $("tfDate").value = sc.type === "once" ? String(sc.at).split("T")[0] : nowL.date;
+  $("tfTime").value = sc.time || (sc.type === "once" ? String(sc.at).split("T")[1] : "") || nowL.time.slice(0, 2) + ":00";
+  $("tfDay").value = sc.day || 1;
+  paintTaskForm(); $("taskForm").hidden = false; $("taskNew").hidden = true;
+  setTimeout(() => { (x && x.id ? $("tfTitle") : $("tfText")).focus({ preventScroll: true }); $("taskForm").scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 40);
+}
+function closeTaskForm() { taskEditing = null; $("taskForm").hidden = true; $("taskNew").hidden = false; }
+function paintTaskForm() {
+  $("taskNew").innerHTML = `${IC.plus || ""}<span>${esc(t("taskNew"))}</span>`;
+  document.querySelectorAll("#taskKind button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === tfKind)));
+  $("tfText").placeholder = t(tfKind === "task" ? "taskTextPhT" : "taskTextPhR");
+  const rp = $("tfRepeat").value;
+  $("tfDays").hidden = rp !== "weekly"; $("tfDateRow").hidden = rp !== "once"; $("tfDayRow").hidden = rp !== "monthly";
+  $("tfDays").innerHTML = t("dayShort").map((d, i) => `<button type="button" data-d="${i}" aria-pressed="${tfDays.includes(i)}">${esc(d)}</button>`).join("");
+}
+function taskFormSched() {
+  const rp = $("tfRepeat").value, time = $("tfTime").value;
+  if (!/^\d{2}:\d{2}$/.test(time)) return null;
+  if (rp === "once") return /^\d{4}-\d{2}-\d{2}$/.test($("tfDate").value) ? { type: "once", at: $("tfDate").value + "T" + time } : null;
+  if (rp === "daily") return { type: "daily", time };
+  if (rp === "weekdays") return { type: "weekly", days: [0, 1, 2, 3, 4], time };
+  if (rp === "weekly") return tfDays.length ? { type: "weekly", days: [...tfDays].sort((a, b) => a - b), time } : null;
+  const d = Math.round(Number($("tfDay").value)); return d >= 1 && d <= 31 ? { type: "monthly", day: d, time } : null;
+}
+const taskErr = (err) => toast(err && err.message === "past" ? t("taskPast") : err && err.message === "full" ? t("taskFull") : err && err.message === "bad schedule" ? t("taskBadSched") : t("taskFail"));
+async function saveTask(x) {
+  const j = await apiJson({ op: "aimai-task-save", task: x });
+  if (j.item) { const i = (taskItems || []).findIndex((y) => y.id === j.item.id); if (!taskItems) taskItems = [j.item]; else if (i >= 0) taskItems[i] = j.item; else taskItems.push(j.item); }
+  return j.item;
+}
+async function openTasks() {
+  closeTaskForm(); paintTaskForm();
+  openModal("taskModal"); paintTasks();
+  try { await loadTasks(); paintTasks(); } catch (e) { paintTasks(true); }
+  paintTaskCount();
+}
+$("taskOpen").onclick = () => openTasks();
+$("taskNew").onclick = () => openTaskForm({});
+$("tfCancel").onclick = () => closeTaskForm();
+$("taskKind").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; tfKind = b.dataset.v; paintTaskForm(); };
+$("tfRepeat").onchange = () => paintTaskForm();
+$("tfDays").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const d = +b.dataset.d; tfDays = tfDays.includes(d) ? tfDays.filter((x) => x !== d) : [...tfDays, d]; paintTaskForm(); };
+$("taskForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("tfText").value.trim(), sched = taskFormSched();
+  if (!text) { toast(t("taskNeedText")); $("tfText").focus(); return; }
+  if (!sched) { toast(t("taskBadSched")); return; }
+  const b = $("tfSave"); b.disabled = true;
+  try {
+    await saveTask({ ...(taskEditing && taskEditing.id ? { id: taskEditing.id } : {}), title: $("tfTitle").value.trim(), kind: tfKind, text, sched, enabled: true });
+    closeTaskForm(); paintTasks(); paintTaskCount(); toast(t("taskSavedToast"));
+  } catch (err) { taskErr(err); }
+  b.disabled = false;
+});
+$("taskList").addEventListener("change", async (e) => {
+  const sw = e.target.closest("input[data-m=on]"); if (!sw) return;
+  const id = sw.closest(".titem").dataset.id, x = (taskItems || []).find((y) => y.id === id); if (!x) return;
+  try { await saveTask({ id, title: x.title, kind: x.kind, text: x.text, sched: x.sched, enabled: sw.checked }); } catch (err) { taskErr(err); }
+  paintTasks(); paintTaskCount();
+});
+$("taskList").onclick = async (e) => {
+  const btn = e.target.closest("button[data-m]"); if (!btn) return;
+  const id = btn.closest(".titem").dataset.id, x = (taskItems || []).find((y) => y.id === id); if (!x) return;
+  try {
+    if (btn.dataset.m === "edit") return openTaskForm(x);
+    if (btn.dataset.m === "run") { const j = await apiJson({ op: "aimai-task-run", id }); if (j.item) Object.assign(x, j.item); toast(t("taskRunToast"), 3600); }
+    if (btn.dataset.m === "del") {
+      if (!(await confirmBox(t("taskDelQ") + "\n\n" + (x.title || x.text), t("delete"), true))) return;
+      await apiJson({ op: "aimai-task-delete", id }); taskItems = taskItems.filter((y) => y.id !== id);
+      if (taskEditing && taskEditing.id === id) closeTaskForm();
+    }
+  } catch (err) { toast(t("taskFail")); }
+  paintTasks(); paintTaskCount();
 };
 /* ---------- Settings → Memory (0.4.0): the facts the model keeps (server table aimai_memory) ---------- */
 let memItems = null;   // null = not loaded (or changed by the model since)
@@ -1805,7 +1952,7 @@ function applyLang() {
 function setLang(l) {
   if (l === LANG) return;
   LANG = l; try { localStorage.setItem("aimai-lang", l); } catch (e) {}
-  applyLang(); paintAccount(); paintPop(); renderList(); renderThread(); closeMenus(); paintMemCount(); if (!$("memModal").hidden) paintMem();
+  applyLang(); paintAccount(); paintPop(); renderList(); renderThread(); closeMenus(); paintMemCount(); if (!$("memModal").hidden) paintMem(); paintTaskCount(); if (!$("taskModal").hidden) { paintTasks(); paintTaskForm(); }
 }
 document.querySelectorAll("#langSeg button").forEach((b) => { b.onclick = () => setLang(b.dataset.v); });
 

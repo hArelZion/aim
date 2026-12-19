@@ -722,3 +722,34 @@ html.kb .composer { transition: none; }   /* the keyboard moves it: no second an
 .memempty.bad { color: var(--bad); }
 .memfoot { display: flex; justify-content: center; padding-top: 2px; }
 @media (hover: none), (max-width: 599px) { .mitem .ib { width: 40px; height: 40px; } }
+
+/* ---------- scheduled tasks (0.5.0) ---------- */
+#taskModal { z-index: 81; }
+.tool.task .tsched { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+.tool.task .mold { margin: 0; }
+.taskbar { display: flex; }
+.taskbar .primary { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.taskbar svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.taskform { display: grid; gap: 10px; padding: 12px; }
+.taskform input:not([type=checkbox]), .taskform textarea, .taskform select { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 13px; background: var(--surface); color: var(--ink); outline: 0; font: inherit; font-size: 16px; }
+.taskform textarea { padding: 10px 12px; line-height: 1.5; resize: vertical; }
+.taskform input:focus, .taskform textarea:focus, .taskform select:focus { border-color: var(--accent); }
+.taskform select { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-inline-end: 30px; }
+[dir="rtl"] .taskform select { background-position: 13px 50%, 18px 50%; }
+.tfrow { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.tfrow > span { font-size: .8rem; color: var(--muted); }
+.tfrow[hidden] { display: none; }
+.tfrow2 { display: flex; gap: 10px; flex-wrap: wrap; }
+.tfrow2 .tfrow { min-width: 130px; }
+.tfdays button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--ink); }
+.tfdays[hidden] { display: none; }
+.tfbtns { display: flex; justify-content: flex-end; gap: 8px; }
+.tasklist .titem { gap: 4px; }
+.titem .tki { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--surface-2); color: var(--muted); margin-inline-end: 6px; }
+.titem .tki svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.titem.off .mt p { color: var(--muted); }
+.titem small.tsw { color: var(--ink-2); }
+.titem small.bad { color: var(--bad); }
+.titem .sw { flex: none; margin-inline: 4px 2px; }
+.titem .ib[data-m=run]:hover { color: var(--accent); }
+@media (max-width: 420px) { .titem { flex-wrap: wrap; } .titem .mt { flex-basis: calc(100% - 40px); } .titem .sw { margin-inline-start: 36px; } .titem .sw ~ .ib:first-of-type { margin-inline-start: auto; } }
