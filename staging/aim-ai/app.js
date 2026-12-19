@@ -5,7 +5,7 @@
    Message content always takes its own direction (dir=auto per block; code LTR). */
 "use strict";
 
-const VERSION = "0.3.8 · 2026-12-18";
+const VERSION = "0.4.0 · 2026-12-19";
 const SUPABASE_URL = "https://aim-server.tailb5f2e1.ts.net";
 const SUPABASE_KEY = "sb_publishable_Zi-hSqkXHAIOI_-asYt4Z2_Dwuru82h";   // public by design (the server checks the owner)
 const SESSION_KEY = "sb-aim-server-auth-token";                          // the same sign-in as the AIM app
@@ -25,6 +25,7 @@ const IC = {
   wrench: '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.4 2.4-2.3-.6-.6-2.3z"/></svg>',
   globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3z"/></svg>',
   page: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
+  mem: '<svg viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></svg>',
   term: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg>',
   vprev: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
   vnext: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
@@ -57,6 +58,7 @@ const I18N = {
     hintKey: "Enter to send · Shift+Enter for a new line", hintQueue: "Enter to queue · Esc to stop", queue: "Send after this answer", queueKey: "Send after this answer (Ctrl+Enter)", phQueue: "Write the next message, it waits in line", queued: "Queued", unqueue: "Remove from the queue", editQueued: "Edit", send: "Send", stop: "Stop", stopEsc: "Stop (Esc)",
     dictate: "Dictate", dictOpts: "Dictation options", recCancel: "Cancel (Esc)", recOk: "Done (Enter)", dictLang: "Language", dictAuto: "Detect automatically", dictMic: "Microphone", micDefault: "Default microphone", micN: (n) => `Microphone ${n}`, dictSend: "Send when I finish", micNo: "Voice input isn't available in this browser", micDenied: "No access to the microphone. Allow it in the browser settings", sttBusy: "Couldn't turn the speech into text right now. Try again", sttEmpty: "I didn't catch any words", recLong: "Dictation stops at 10 minutes", transcribing: "Writing it down…", runCode: "Run code to check answers", runCodeSub: "Python and JavaScript in a sandbox on the Mac", toolRun: (l) => `Running ${l}…`, toolOk: (l) => `Ran ${l}`, toolBad: (l) => `${l} error`, toolOut: "Output", toolNoOut: "No output", toolCode: "Code", toolTimeout: "Stopped: too long", chart: "Chart", run: "Run", runAgain: "Run again", runningNow: "Running…", hideOut: "Hide output", runFiles: (n) => `${n} attached file${n === 1 ? "" : "s"} in the folder`, runFail: "The sandbox on the Mac isn't answering", fixErr: "Fix this error", fixSlow: "Make it faster", fixAsk: (l) => `I ran this ${l} code and it failed. Find the cause, fix it and show the corrected code.`, fixAskSlow: (l) => `I ran this ${l} code and it was stopped for taking too long. Find what is slow, make it faster and show the corrected code.`, fixErrH: "Error:", fixOutH: "Output before the error:",
     webSearch: "Search the web", webSearchSub: "Looks things up and reads pages, with sources", searching: "Searching the web", searched: "Searched the web", nResults: (n) => (n === 1 ? "1 result" : `${n} results`), noResults: "No results", reading: (h) => `Reading ${h}…`, read: (h) => `Read ${h}`, readBad: (h) => `Couldn't open ${h}`, sources: "Sources", nSources: (n) => (n === 1 ? "1 source" : `${n} sources`), pagesRead: "Pages read", alsoFound: "Also found",
+    memory: "Memory", memUse: "Use memory", memUseSub: "Keeps facts you ask it to remember, in every chat", memManage: "Saved memory", memManageBtn: "Manage", memN: (n) => (n === 0 ? "Nothing saved yet" : n === 1 ? "1 thing saved" : `${n} things saved`), memHint: "AIM AI saves a fact when you ask it to remember something, or when you tell it something lasting about yourself, and sees this list in every chat. Passwords and codes are never kept.", memAddPh: "Add something to remember…", memAdd: "Add", memEmpty: "Nothing saved yet. Say “remember that…” in any chat.", memDelAll: "Delete all memory", memDelAllQ: (n) => `Delete all ${n} saved facts?\nThis can't be undone.`, memEditQ: "Edit this memory", memDelQ: "Delete this memory?", memSaved: "Memory updated", memSame: "Already in memory", memForgot: "Removed from memory", memSaving: "Updating memory…", memBad: "Couldn't update memory", memFail: "Couldn't reach the memory on the Mac", memFull: "Memory is full (200). Delete some first", memOld: "Before:", memAddedToast: "Saved to memory", memGo: "Manage memory", memLoading: "Loading…",
     disclaimer: "AIM AI is still learning. Double-check what matters.",
     dropTitle: "Drop to attach", dropSub: "Photos, documents, text and code files", close: "Close",
     general: "General", language: "Language", theme: "Appearance", dark: "Dark", light: "Light", system: "System",
@@ -116,6 +118,7 @@ const I18N = {
     hintKey: "Enter לשליחה · Shift+Enter לשורה חדשה", hintQueue: "Enter לתור · Esc לעצירה", queue: "לשלוח אחרי התשובה הזאת", queueKey: "לשלוח אחרי התשובה הזאת (Ctrl+Enter)", phQueue: "כתבו את ההודעה הבאה, היא תחכה בתור", queued: "בתור", unqueue: "הסרה מהתור", editQueued: "עריכה", send: "שליחה", stop: "עצירה", stopEsc: "עצירה (Esc)",
     dictate: "הכתבה", dictOpts: "אפשרויות הכתבה", recCancel: "ביטול (Esc)", recOk: "סיום (Enter)", dictLang: "שפה", dictAuto: "זיהוי אוטומטי", dictMic: "מיקרופון", micDefault: "מיקרופון ברירת מחדל", micN: (n) => `מיקרופון ${n}`, dictSend: "לשלוח כשאני מסיים", micNo: "קלט קולי לא זמין בדפדפן הזה", micDenied: "אין גישה למיקרופון. אפשר אותה בהגדרות הדפדפן", sttBusy: "לא הצלחתי להפוך את הדיבור לטקסט כרגע. נסה שוב", sttEmpty: "לא שמעתי מילים", recLong: "ההכתבה נעצרת אחרי 10 דקות", transcribing: "כותב…", runCode: "להריץ קוד כדי לבדוק תשובות", runCodeSub: "Python ו-JavaScript בארגז חול על המק", toolRun: (l) => `מריץ ${l}…`, toolOk: (l) => `הרצתי ${l}`, toolBad: (l) => `שגיאה ב-${l}`, toolOut: "פלט", toolNoOut: "אין פלט", toolCode: "קוד", toolTimeout: "נעצר: ארוך מדי", chart: "תרשים", run: "הרצה", runAgain: "להריץ שוב", runningNow: "מריץ…", hideOut: "הסתרת הפלט", runFiles: (n) => (n === 1 ? "קובץ מצורף אחד בתיקייה" : `${n} קבצים מצורפים בתיקייה`), runFail: "ארגז החול במק לא עונה", fixErr: "תקן את השגיאה", fixSlow: "תאיץ את זה", fixAsk: (l) => `הרצתי את קוד ה-${l} הזה והוא נכשל. מצא את הסיבה, תקן אותו והצג את הקוד המתוקן.`, fixAskSlow: (l) => `הרצתי את קוד ה-${l} הזה והוא נעצר כי לקח יותר מדי זמן. מצא מה איטי, תאיץ אותו והצג את הקוד המתוקן.`, fixErrH: "השגיאה:", fixOutH: "הפלט לפני השגיאה:",
     webSearch: "חיפוש באינטרנט", webSearchSub: "מחפש וקורא דפים, עם מקורות", searching: "מחפש באינטרנט", searched: "חיפשתי באינטרנט", nResults: (n) => (n === 1 ? "תוצאה אחת" : `${n} תוצאות`), noResults: "אין תוצאות", reading: (h) => `קורא את ${h}…`, read: (h) => `קראתי את ${h}`, readBad: (h) => `לא הצלחתי לפתוח את ${h}`, sources: "מקורות", nSources: (n) => (n === 1 ? "מקור אחד" : `${n} מקורות`), pagesRead: "דפים שקראתי", alsoFound: "עוד תוצאות",
+    memory: "זיכרון", memUse: "להשתמש בזיכרון", memUseSub: "שומר עובדות שביקשת שיזכור, בכל השיחות", memManage: "מה שמור בזיכרון", memManageBtn: "ניהול", memN: (n) => (n === 0 ? "עוד לא נשמר כלום" : n === 1 ? "דבר אחד שמור" : `${n} דברים שמורים`), memHint: "AIM AI שומר עובדה כשמבקשים ממנו לזכור משהו, או כשמספרים לו משהו קבוע על עצמך, ורואה את הרשימה הזו בכל שיחה. סיסמאות וקודים לא נשמרים אף פעם.", memAddPh: "להוסיף משהו לזכור…", memAdd: "הוספה", memEmpty: "עוד לא נשמר כלום. אפשר לכתוב „תזכור ש…” בכל שיחה.", memDelAll: "מחיקת כל הזיכרון", memDelAllQ: (n) => `למחוק את כל ${n} העובדות השמורות?\nאי אפשר לבטל את זה.`, memEditQ: "עריכת הזיכרון", memDelQ: "למחוק את הזיכרון הזה?", memSaved: "הזיכרון עודכן", memSame: "כבר שמור בזיכרון", memForgot: "נמחק מהזיכרון", memSaving: "מעדכן את הזיכרון…", memBad: "לא הצלחתי לעדכן את הזיכרון", memFail: "הזיכרון במק לא עונה", memFull: "הזיכרון מלא (200). צריך למחוק משהו קודם", memOld: "לפני:", memAddedToast: "נשמר בזיכרון", memGo: "ניהול הזיכרון", memLoading: "טוען…",
     disclaimer: "AIM AI עדיין לומד — כדאי לבדוק דברים חשובים.",
     dropTitle: "שחרר כאן כדי לצרף", dropSub: "תמונות, מסמכים, קבצי טקסט וקוד", close: "סגירה",
     general: "כללי", language: "שפה", theme: "ערכת צבעים", dark: "כהה", light: "בהיר", system: "לפי המכשיר",
@@ -226,7 +229,7 @@ const kbGuess = () => { const v = +localStorage.getItem("aimai-kbh"); return v >
 
 /* ---------- settings (on this device) ---------- */
 const S = (() => {
-  const def = { font: 16, thinkOpen: false, enterSend: true, persona: "", temp: 0.6, sideHidden: false, dictLang: "", micId: "", dictSend: false, tools: true, web: true };
+  const def = { font: 16, thinkOpen: false, enterSend: true, persona: "", temp: 0.6, sideHidden: false, dictLang: "", micId: "", dictSend: false, tools: true, web: true, memory: true };
   let v = def;
   try { v = { ...def, ...JSON.parse(localStorage.getItem("aimai-settings") || "{}") }; } catch (e) {}
   return new Proxy(v, { set(o, k, val) { o[k] = val; try { localStorage.setItem("aimai-settings", JSON.stringify(o)); } catch (e) {} return true; } });
@@ -790,6 +793,7 @@ function paintFlow(body, m, ans, tools, live) {
 }
 function paintTool(el, tc, m) {
   if (tc.name && WEB_TOOL[tc.name]) return paintWeb(el, tc, m);
+  if (tc.name && MEM_TOOL[tc.name]) return paintMemTool(el, tc);
   const o = tc.out, name = LANG_NAME[tc.lang] || tc.lang;
   const state = !o ? "run" : o.error ? "bad" : "ok";
   const time = !o ? t("secs", secs(Date.now() - (tc.t0 || m.ts))) : tc.ms ? (tc.ms / 1000).toFixed(1) + t("secShort") : "";
@@ -807,6 +811,26 @@ ${o && o.images.length ? `<div class="timgs">${o.images.map((b, i) => `<button t
   } else {
     const tt = el.querySelector("summary .t"); if (tt && tt.textContent !== time) tt.textContent = time;
   }
+}
+/* ---------- memory (0.4.0): the model's remember / forget calls = one quiet "Memory updated" line that opens to the fact ---------- */
+const MEM_TOOL = { remember: 1, forget: 1 };
+/** The server's tool_out for remember / forget → what we keep with the chat. */
+function memOut(r) {
+  const x = r.mem && typeof r.mem === "object" ? r.mem : null, ops = { add: 1, update: 1, same: 1, delete: 1 };
+  return { error: r.error ? String(r.error).slice(0, 300) : "", mem: x && ops[x.op] ? { op: x.op, id: String(x.id || "").slice(0, 64), text: String(x.text || "").slice(0, 500), ...(x.old ? { old: String(x.old).slice(0, 500) } : {}) } : null };
+}
+function paintMemTool(el, tc) {
+  const o = tc.out, x = o && o.mem;
+  const state = !o ? "run" : o.error || !x ? "bad" : "ok";
+  const sig = state + (x ? x.op : "");
+  if (el.dataset.state === sig) return;
+  el.dataset.state = sig;
+  const label = state === "run" ? `<span class="shimmer">${esc(t("memSaving"))}</span>` : esc(state === "bad" ? t("memBad") : x.op === "delete" ? t("memForgot") : x.op === "same" ? t("memSame") : t("memSaved"));
+  const fact = x ? x.text : tc.q;
+  const body = state === "run" ? "" : `<div class="tbox mbx">${fact ? `<p class="mfact${x && x.op === "delete" ? " gone" : ""}" dir="auto">${esc(fact)}</p>` : ""}${x && x.old && x.old !== x.text ? `<p class="mold" dir="auto"><span>${esc(t("memOld"))}</span> ${esc(x.old)}</p>` : ""}${o && o.error ? `<div class="werr">${esc(o.error)}</div>` : ""}<button class="ghost sm memgo" type="button">${IC.mem}<span>${esc(t("memGo"))}</span></button></div>`;
+  el.innerHTML = `<details class="tool mem ${state}"><summary><span class="tico">${IC.mem}</span><span class="wl">${label}</span>${body ? IC.chev : ""}</summary>${body}</details>`;
+  if (!body) el.querySelector("summary").addEventListener("click", (e) => e.preventDefault());
+  const go = el.querySelector(".memgo"); if (go) go.onclick = () => openMemory();
 }
 /* ---------- web search + page reads: one quiet card each; links in the answer to those pages become source chips ---------- */
 const WEB_TOOL = { web_search: 1, open_url: 1 };
@@ -1137,6 +1161,7 @@ function aiHistoryText(m) {
     out += ans.slice(prev, at); prev = at;
     if (tc.name === "web_search") { const r = (tc.out && tc.out.results) || []; out += `\n\n[I searched the web for "${tc.q}"${r.length ? ": " + r.slice(0, 5).map((x, i) => `${i + 1}. ${x.title} ${x.url}`).join("; ") : tc.out && tc.out.error ? ": failed" : ": no results"}]\n\n`; continue; }
     if (tc.name === "open_url") { out += `\n\n[I read ${tc.q}${tc.out && !tc.out.error ? ` ("${tc.out.title}")` : ": it did not open"}]\n\n`; continue; }
+    if (MEM_TOOL[tc.name]) { const x = tc.out && tc.out.mem; out += x ? `\n\n[${x.op === "delete" ? "I removed from memory" : x.op === "same" ? "Already in memory" : x.op === "update" ? "I updated memory" : "I saved to memory"}: "${x.text}"]\n\n` : `\n\n[Memory was not changed${tc.out && tc.out.error ? ": " + tc.out.error : ""}]\n\n`; continue; }
     const o = tc.out || {}, res = [o.stdout && cut(o.stdout, 1500), o.error && cut(o.error, 800)].filter(Boolean).join("\n") || "(no output)";
     out += `\n\n[I ran this ${tc.lang} in the sandbox]\n\`\`\`${tc.lang}\n${cut(tc.code, 4000)}\n\`\`\`\nOutput:\n\`\`\`\n${res}\n\`\`\`${o.images && o.images.length ? `\n[${o.images.length} chart(s) shown]` : ""}\n\n`;
   }
@@ -1166,14 +1191,15 @@ async function generate(c, sib) {
   const schedule = () => { if (!raf && !finished) raf = requestAnimationFrame(() => (performance.now() - lastPaint > 70 ? paint() : (raf = 0, setTimeout(schedule, 70)))); };
   const tick = setInterval(schedule, 1000);   // the seconds counter keeps moving while the model is silent
   try {
-    const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp, tools: S.tools !== false, web: S.web !== false, ...(S.tools !== false ? { files: sandboxFiles(c, m) } : {}) }, (o) => {
+    const end = await apiStream({ op: "aimai-chat", msgs: historyFor(c, m), persona: S.persona, temp: S.temp, tools: S.tools !== false, web: S.web !== false, memory: S.memory !== false, chat: c.id, ...(S.tools !== false ? { files: sandboxFiles(c, m) } : {}) }, (o) => {
       if (o.r) m.think += o.r;
       if (o.tool) {
         const at = splitThink(m).ans.length, tl = (m.tools = m.tools || []), nm = String(o.tool.name || "run_code");
         if (WEB_TOOL[nm]) tl.push({ id: String(o.tool.id), name: nm, q: String(nm === "web_search" ? o.tool.query || "" : o.tool.url || "").slice(0, 2000), at, t0: Date.now() });
+        else if (MEM_TOOL[nm]) tl.push({ id: String(o.tool.id), name: nm, q: String(nm === "remember" ? o.tool.fact || "" : o.tool.target || "").slice(0, 500), at, t0: Date.now() });
         else tl.push({ id: String(o.tool.id), lang: o.tool.lang === "javascript" ? "javascript" : "python", code: String(o.tool.code || ""), at, t0: Date.now() });
       }
-      if (o.tool_out) { const tc = (m.tools || []).find((x) => x.id === String(o.tool_out.id)); if (tc && tc.name && WEB_TOOL[tc.name]) { tc.out = webOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; } else if (tc) { const r = o.tool_out; tc.out = { stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error ? String(r.error) : "", timeout: !!r.timeout, images: (r.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) }; tc.ms = r.ms || Date.now() - tc.t0; } }
+      if (o.tool_out) { const tc = (m.tools || []).find((x) => x.id === String(o.tool_out.id)); if (tc && tc.name && WEB_TOOL[tc.name]) { tc.out = webOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; } else if (tc && tc.name && MEM_TOOL[tc.name]) { tc.out = memOut(o.tool_out); tc.ms = o.tool_out.ms || Date.now() - tc.t0; memItems = null; } else if (tc) { const r = o.tool_out; tc.out = { stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error ? String(r.error) : "", timeout: !!r.timeout, images: (r.images || []).filter((x) => /^[A-Za-z0-9+/=]+$/.test(x)).slice(0, 4) }; tc.ms = r.ms || Date.now() - tc.t0; } }
       if (o.t) { m.content += o.t; if (!firstAns && splitThink(m).ans) { firstAns = Date.now(); if (splitThink(m).think) m.thinkMs = firstAns - m.ts; } }
       schedule();
     }, busy.abort.signal);
@@ -1657,6 +1683,8 @@ function paintAccount() {
 function paintSettings() {
   paintAccount(); applyFont();
   $("thinkOpen").checked = !!S.thinkOpen; $("enterSend").checked = !!S.enterSend; $("runCode").checked = S.tools !== false; $("webSearch").checked = S.web !== false;
+  $("memUse").checked = S.memory !== false; paintMemCount();
+  if (!memItems && Auth.email()) loadMem().then(paintMemCount).catch(() => {});
   $("persona").value = S.persona || ""; $("temp").value = S.temp;
   $("verTxt").textContent = "AIM AI " + VERSION;
   $("hintKey").hidden = !S.enterSend;
@@ -1689,6 +1717,63 @@ $("wipeBtn").onclick = async () => {
   for (const c of all) if (!(await deleteChat(c, true))) fail++;
   toast(fail ? t("wipeFail", fail) : t("wiped"));
 };
+/* ---------- Settings → Memory (0.4.0): the facts the model keeps (server table aimai_memory) ---------- */
+let memItems = null;   // null = not loaded (or changed by the model since)
+async function loadMem() { const j = await apiJson({ op: "aimai-mem-list" }); memItems = Array.isArray(j.items) ? j.items : []; return memItems; }
+function paintMemCount() { $("memCount").textContent = memItems ? t("memN", memItems.length) : ""; }
+const memDate = (s) => { try { return new Date(s).toLocaleDateString(LANG === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } };
+function paintMem(err) {
+  const box = $("memList");
+  $("memWipe").hidden = !memItems || !memItems.length;
+  if (err) { box.innerHTML = `<div class="memempty bad">${esc(t("memFail"))}</div>`; return; }
+  if (!memItems) { box.innerHTML = `<div class="memempty"><span class="shimmer">${esc(t("memLoading"))}</span></div>`; return; }
+  if (!memItems.length) { box.innerHTML = `<div class="memempty">${esc(t("memEmpty"))}</div>`; return; }
+  // newest first, like ChatGPT's list
+  box.innerHTML = [...memItems].reverse().map((x) => `<div class="mitem" data-id="${esc(x.id)}"><div class="mt" dir="auto"><p>${esc(x.text)}</p><small>${esc(memDate(x.updated_at || x.created_at))}</small></div><button class="ib sm" type="button" data-m="edit" aria-label="${esc(t("edit"))}" title="${esc(t("edit"))}">${IC.pen}</button><button class="ib sm" type="button" data-m="del" aria-label="${esc(t("delete"))}" title="${esc(t("delete"))}">${IC.trash}</button></div>`).join("");
+}
+async function openMemory() {
+  closeMenus();
+  if (!Auth.email()) { needSignIn(); return; }
+  openModal("memModal"); paintMem();
+  try { await loadMem(); paintMem(); } catch (e) { paintMem(true); }
+  paintMemCount();
+}
+$("memUse").onchange = (e) => { S.memory = e.target.checked; };
+$("memOpen").onclick = () => openMemory();
+$("memForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const inp = $("memIn"), text = inp.value.replace(/\s+/g, " ").trim().slice(0, 500);
+  if (!text) { inp.focus(); return; }
+  const b = $("memAddBtn"); b.disabled = true;
+  try {
+    const j = await apiJson({ op: "aimai-mem-save", text });
+    if (memItems && j.item) memItems.push(j.item); else await loadMem();
+    inp.value = ""; paintMem(); paintMemCount(); toast(t("memAddedToast"));
+  } catch (err) { toast(err && err.message === "full" ? t("memFull") : t("memFail")); }
+  b.disabled = false;
+});
+$("memList").onclick = async (e) => {
+  const btn = e.target.closest("[data-m]"); if (!btn) return;
+  const id = btn.closest(".mitem").dataset.id, x = (memItems || []).find((y) => y.id === id); if (!x) return;
+  try {
+    if (btn.dataset.m === "edit") {
+      const text = await askText(t("memEditQ"), x.text); if (!text || text === x.text) return;
+      const j = await apiJson({ op: "aimai-mem-save", id, text: text.slice(0, 500) });
+      Object.assign(x, j.item || { text });
+    } else {
+      if (!(await confirmBox(t("memDelQ") + "\n\n" + x.text, t("delete"), true))) return;
+      await apiJson({ op: "aimai-mem-delete", id });
+      memItems = memItems.filter((y) => y.id !== id);
+    }
+  } catch (err) { toast(t("memFail")); }
+  paintMem(); paintMemCount();
+};
+$("memWipe").onclick = async () => {
+  if (!memItems || !memItems.length) return;
+  if (!(await confirmBox(t("memDelAllQ", memItems.length), t("deleteAllBtn"), true))) return;
+  try { await apiJson({ op: "aimai-mem-delete", all: true }); memItems = []; } catch (err) { toast(t("memFail")); }
+  paintMem(); paintMemCount();
+};
 function needSignIn() { $("signErr").hidden = true; $("signEmail").value = Auth.email() || $("signEmail").value; openModal("signModal"); }
 $("signForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1720,7 +1805,7 @@ function applyLang() {
 function setLang(l) {
   if (l === LANG) return;
   LANG = l; try { localStorage.setItem("aimai-lang", l); } catch (e) {}
-  applyLang(); paintAccount(); paintPop(); renderList(); renderThread(); closeMenus();
+  applyLang(); paintAccount(); paintPop(); renderList(); renderThread(); closeMenus(); paintMemCount(); if (!$("memModal").hidden) paintMem();
 }
 document.querySelectorAll("#langSeg button").forEach((b) => { b.onclick = () => setLang(b.dataset.v); });
 

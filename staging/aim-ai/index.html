@@ -118,6 +118,11 @@
         <label class="srow"><span><span data-i18n="webSearch"></span><small class="ssub" data-i18n="webSearchSub"></small></span><input type="checkbox" class="sw" id="webSearch"></label>
         <label class="srow only-wide-flex"><span data-i18n="enterSend"></span><input type="checkbox" class="sw" id="enterSend"></label>
       </div>
+      <div class="gh" id="memHead" data-i18n="memory"></div>
+      <div class="group">
+        <label class="srow"><span><span data-i18n="memUse"></span><small class="ssub" data-i18n="memUseSub"></small></span><input type="checkbox" class="sw" id="memUse"></label>
+        <div class="srow"><span><span data-i18n="memManage"></span><small class="ssub" id="memCount"></small></span><button class="ghost sm" id="memOpen" type="button" data-i18n="memManageBtn"></button></div>
+      </div>
       <div class="gh" data-i18n="personality"></div>
       <div class="group">
         <p class="hint" data-i18n="personaHint"></p>
@@ -137,6 +142,19 @@
         <div class="srow"><span data-i18n="deleteAll"></span><button class="ghost sm warn" id="wipeBtn" type="button" data-i18n="delete"></button></div>
       </div>
       <p class="ver" id="verTxt"></p>
+    </div>
+  </section>
+</div>
+
+<!-- ===== memory (0.4.0) ===== -->
+<div class="modal" id="memModal" hidden>
+  <section class="mbox" role="dialog" aria-modal="true" aria-labelledby="memTitle">
+    <div class="mhead"><b id="memTitle" data-i18n="memory"></b><span class="grow"></span><button class="ib" type="button" data-close data-i18n-aria="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="mbody">
+      <p class="hint" data-i18n="memHint"></p>
+      <form class="memadd" id="memForm"><input id="memIn" dir="auto" maxlength="500" autocomplete="off" enterkeyhint="done" data-i18n-ph="memAddPh"><button class="primary sm" type="submit" id="memAddBtn" data-i18n="memAdd"></button></form>
+      <div class="group memlist" id="memList"></div>
+      <div class="memfoot"><button class="ghost sm warn" id="memWipe" type="button" data-i18n="memDelAll" hidden></button></div>
     </div>
   </section>
 </div>

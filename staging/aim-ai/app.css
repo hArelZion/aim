@@ -690,3 +690,35 @@ html.kb .composer { transition: none; }   /* the keyboard moves it: no second an
 .msg.ai .afoot:has(.srcbtn) { opacity: 1; }
 .msg.ai:not(:hover):not(.last):not(:focus-within) .afoot:has(.srcbtn) > .act, .msg.ai:not(:hover):not(.last):not(:focus-within) .afoot:has(.srcbtn) > .vnav { opacity: 0; transition: opacity .2s; }
 @media (pointer: coarse) { .msg.ai .afoot:has(.srcbtn) > .act { opacity: 1 !important; } }
+
+/* ---------- memory (0.4.0): a quiet "Memory updated" line in the answer, the Memory sheet ---------- */
+.tool.mem { border: 0; background: none; border-radius: 10px; }
+.tool.mem > summary { min-height: 30px; padding: 0 4px; gap: 7px; font-size: .84rem; width: max-content; max-width: 100%; border-radius: 10px; }
+.tool.mem > summary > svg { width: 13px; height: 13px; }
+.tool.mem .tico svg { width: 15px; height: 15px; }
+.tool.mem.ok .tico { color: var(--accent, #3b82f6); }
+.tool.mem .wl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool.mem .mbx { margin: 2px 0 4px; padding: 10px 12px 10px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); display: grid; gap: 8px; justify-items: start; }
+.mfact { margin: 0; color: var(--ink); font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.mfact.gone { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+.mold { margin: 0; color: var(--faint); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+.mold > span { color: var(--muted); }
+.memgo { min-height: 30px; padding: 2px 12px; font-size: .8rem; }
+.memgo svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+#memModal { z-index: 81; }
+.memadd { display: flex; gap: 8px; align-items: center; }
+.memadd input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); outline: 0; font-size: .95rem; }
+.memadd .primary { min-height: 44px; flex: none; }
+.memlist { padding: 2px 6px 2px 14px; }
+[dir="rtl"] .memlist { padding: 2px 14px 2px 6px; }
+.mitem { display: flex; align-items: center; gap: 2px; min-height: 52px; padding: 8px 0; }
+.mitem .mt { flex: 1; min-width: 0; padding-inline-end: 6px; }
+.mitem p { margin: 0; font-size: .92rem; line-height: 1.45; overflow-wrap: anywhere; }
+.mitem small { display: block; margin-top: 2px; font-size: .74rem; color: var(--faint); }
+.mitem .ib { width: 34px; height: 34px; border-radius: 10px; color: var(--muted); }
+.mitem .ib svg { width: 17px; height: 17px; }
+.mitem .ib[data-m=del]:hover { color: var(--bad); }
+.memempty { padding: 18px 4px; color: var(--muted); font-size: .88rem; text-align: center; line-height: 1.5; }
+.memempty.bad { color: var(--bad); }
+.memfoot { display: flex; justify-content: center; padding-top: 2px; }
+@media (hover: none), (max-width: 599px) { .mitem .ib { width: 40px; height: 40px; } }
