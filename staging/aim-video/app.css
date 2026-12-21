@@ -47,3 +47,4 @@ textarea:focus{border-color:#7c5cff88}
 .gal video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#000}
 .foot{text-align:center;color:#55555f;font-size:12px;margin-top:20px}
 [hidden]{display:none!important}
+.lite{color:#fcd34d;font-size:13px;line-height:1.5;margin:10px 2px 0}
