@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>AIM Video</title>
+<meta name="description" content="AIM Video — סרטונים מתמונה או מרעיון, בחינם">
+<meta name="apple-mobile-web-app-title" content="AIM Video">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07070a">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mk"></span><span>AIM <b>Video</b></span></div>
+    <button class="free" id="keyBtn" type="button">יותר סרטונים ביום</button>
+  </header>
+
+  <section class="card">
+    <div class="seg" role="tablist">
+      <button class="on" data-mode="idea" type="button">מרעיון</button>
+      <button data-mode="photo" type="button">מתמונה</button>
+    </div>
+
+    <label class="pick" id="pick" hidden>
+      <input type="file" id="file" accept="image/*">
+      <img id="preview" alt="" hidden>
+      <span class="pick-txt" id="pickTxt">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></svg>
+        בחר תמונה
+      </span>
+    </label>
+
+    <textarea id="prompt" rows="3" placeholder="מה רואים בסרטון? למשל: חתול כתום הולך על חוף ים בשקיעה"></textarea>
+
+    <div class="row">
+      <span class="lbl">אורך</span>
+      <div class="chips" id="len">
+        <button type="button" data-v="2">2 שנ׳</button>
+        <button type="button" data-v="3.5" class="on">3.5 שנ׳</button>
+        <button type="button" data-v="5">5 שנ׳</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">צורה</span>
+      <div class="chips" id="shape">
+        <button type="button" data-v="wide" class="on">לרוחב</button>
+        <button type="button" data-v="tall">לגובה</button>
+        <button type="button" data-v="square">ריבוע</button>
+      </div>
+    </div>
+
+    <button class="go" id="go" type="button">צור סרטון</button>
+  </section>
+
+  <section class="card work" id="work" hidden>
+    <div class="steps">
+      <div class="st" id="stImg"><i></i><span>יוצר תמונה</span></div>
+      <div class="st" id="stVid"><i></i><span>מנפיש לסרטון</span></div>
+    </div>
+    <div class="bar"><span id="barFill"></span></div>
+    <p class="hint" id="hint">זה לוקח בדרך כלל פחות מדקה</p>
+    <img class="thumb" id="midImg" alt="" hidden>
+  </section>
+
+  <section class="card result" id="result" hidden>
+    <video id="vid" playsinline loop muted autoplay controls></video>
+    <div class="acts">
+      <button type="button" id="share">שתף</button>
+      <a id="dl" download="aim-video.mp4">שמור</a>
+      <button type="button" id="again">עוד אחד</button>
+    </div>
+  </section>
+
+  <p class="err" id="err" hidden></p>
+
+  <section class="gal-wrap" id="galWrap" hidden>
+    <h2>הסרטונים שלי</h2>
+    <div class="gal" id="gal"></div>
+  </section>
+
+  <footer class="foot">רץ על שרתים חינמיים של Hugging Face · יש מכסה יומית קטנה</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

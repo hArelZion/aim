@@ -13,7 +13,7 @@ const HOME_STEPS = [
 ];
 const SECTIONS = [
   { title: "האפליקציה הראשית", apps: ["aim"] },
-  { title: "אפליקציות", apps: ["atlas", "run", "calc", "write", "jarvis", "links"] },
+  { title: "אפליקציות", apps: ["atlas", "run", "calc", "write", "video", "jarvis", "links"] },
   { title: "במחשב", apps: ["line", "jarvispc", "gaming", "server"] },
 ];
 const APPS = {
@@ -74,6 +74,16 @@ const APPS = {
     main: B + "staging/aim-write/",
     links: [
       { k: "stage", label: "גרסת בדיקה (staging)", url: B + "staging/aim-write/", note: "עוד לא פורסמה לגרסה הראשית. אומרים לי ״פרסם״ כשמוכן." },
+    ],
+    stepsTitle: "התקנה במסך הבית", steps: HOME_STEPS,
+  },
+  video: {
+    name: "AIM Video", tag: "סרטונים בחינם", art: "stars", badge: "בבדיקה",
+    desc: "AIM Video יוצר סרטונים קצרים בחינם. כותבים רעיון בעברית, או בוחרים תמונה מהטלפון, ותוך פחות מדקה מקבלים סרטון של עד 5 שניות. הסרטונים נשמרים בטלפון ואפשר לשתף אותם. רץ על שרתים חינמיים, ולכן יש כמה סרטונים ביום; עם מפתח חינמי של Hugging Face מקבלים יותר.",
+    about: "כותבים רעיון או בוחרים תמונה, ומקבלים סרטון קצר בחינם תוך פחות מדקה.",
+    main: B + "staging/aim-video/",
+    links: [
+      { k: "stage", label: "גרסת בדיקה (staging)", url: B + "staging/aim-video/", note: "עוד לא פורסמה לגרסה הראשית. אומרים לי ״פרסם״ כשמוכן." },
     ],
     stepsTitle: "התקנה במסך הבית", steps: HOME_STEPS,
   },
