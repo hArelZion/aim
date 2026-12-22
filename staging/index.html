@@ -491,6 +491,10 @@ header { position: relative; border-bottom: 0; }
 .row.ai.solo .afoot { margin-top: 4px; }
 .row.ai.solo .afoot .ts { display: none; }
 .row.ai.solo .afoot .act { width: 32px; height: 32px; }
+.row.ai .afoot { flex-wrap: wrap; }
+.row.ai.solo .afoot .act svg { width: 17px; height: 17px; }
+.disc { grid-column: 1 / -1; margin-top: 14px; font-size: .8rem; color: var(--muted); opacity: .8; }
+.row.ai:not(.last) .disc { display: none; }
 .row.ai.solo .afoot .act svg { width: 20px; height: 20px; }
 .tool, .toolgrp { font-size: 1rem; margin-block: 4px; }
 .tool summary, .toolgrp > summary { gap: 8px; padding-block: 4px; }
@@ -1228,7 +1232,7 @@ const I18N = {
     quickHint: "כפתור בכל שורה. לחיצה על כפתור שולחת את הטקסט שלו מיד.", save: "שמירה", cancel: "ביטול", reset: "ברירת מחדל", editQuick: "עריכת הכפתורים",
     quickDefault: ["המשך", "מה המצב?", "עצור", "תסכם בקצרה", "פרסם", "תבדוק שוב ותתקן"],
     autoRead: "הקראה אוטומטית של תשובות", showSteps: "הצגת הצעדים של Claude (פקודות, עריכות, חיפושים)", glyphsChat: "רקע האותיות בגלים גם בתוך שיחה", mic: "הקלטה קולית", micErr: "המיקרופון לא זמין. אשר גישה בהגדרות הדפדפן.",
-    copy: "העתקה", copied: "הועתק", speak: "הקראה", stopSpeak: "עצור הקראה",
+    copy: "העתקה", copied: "הועתק", shareReply: "שיתוף התשובה", rateUp: "תשובה טובה", rateDown: "תשובה לא טובה", rateThanks: "תודה, נשמר", retry: "נסה שוב", aiDisc: "Claude הוא AI ויכול לטעות.", speak: "הקראה", stopSpeak: "עצור הקראה",
     searchConvs: "חיפוש בכל השיחות…", noHits: "לא נמצא כלום.", pin: "הצמדה", unpin: "ביטול הצמדה", rename: "שינוי שם", renameAsk: "שם חדש לשיחה:", share: "ייצוא ושיתוף", exported: "השיחה נשמרה כקובץ",
     queued: "ממתין לרשת", queuedNote: "אין רשת. ההודעה תישלח לבד כשהחיבור יחזור.", fileErr: "הקובץ גדול מדי (עד 500MB).", upPart: "מעלה %s…",
     nudgeTxt: "הפעל התראות כדי לקבל רטט כשמשהו מסתיים, גם כשהאפליקציה סגורה.", nudgeGo: "הפעל",
@@ -1278,7 +1282,7 @@ const I18N = {
     quickHint: "One button per line. Tapping a button sends its text right away.", save: "Save", cancel: "Cancel", reset: "Defaults", editQuick: "Edit buttons",
     quickDefault: ["Continue", "What's the status?", "Stop", "Summarize briefly", "Publish", "Check again and fix"],
     autoRead: "Read replies aloud automatically", showSteps: "Show Claude's steps (commands, edits, searches)", glyphsChat: "Keep the wave-of-letters background in chats", mic: "Voice input", micErr: "The microphone isn't available. Allow it in the browser settings.",
-    copy: "Copy", copied: "Copied", speak: "Read aloud", stopSpeak: "Stop reading",
+    copy: "Copy", copied: "Copied", shareReply: "Share reply", rateUp: "Good reply", rateDown: "Bad reply", rateThanks: "Thanks, saved", retry: "Try again", aiDisc: "Claude is AI and can make mistakes.", speak: "Read aloud", stopSpeak: "Stop reading",
     searchConvs: "Search all conversations…", noHits: "Nothing found.", pin: "Pin", unpin: "Unpin", rename: "Rename", renameAsk: "New name for the conversation:", share: "Export and share", exported: "Conversation saved as a file",
     queued: "Waiting for network", queuedNote: "No network. The message sends by itself when you're back online.", fileErr: "The file is too big (500MB max).", upPart: "Uploading %s…",
     nudgeTxt: "Turn on notifications to get a buzz when something finishes, even with the app closed.", nudgeGo: "Turn on",
@@ -1794,6 +1798,7 @@ function renderThread() {
     if (imgs.length) row.append(picsEl(imgs));
     if (openQ) { const qo = questionOptions(m); if (qo) row.append(qo); }
     row.append(replyFoot(m));
+    if (!team) row.append(el("div", "disc", t("aiDisc").replace("Claude", mname())));
     nodeCache.set(m.id, { sig, node: row });
     thread.append(row); prevAi = true; prevAu = au;
     if (!firstLoad && !known.has(m.id)) animate.push(body);
@@ -1846,8 +1851,28 @@ function replyFoot(m) {
     const on = speakingId === m.id; sp.setAttribute("aria-pressed", String(on)); sp.setAttribute("aria-label", on ? t("stopSpeak") : t("speak")); sp.title = sp.getAttribute("aria-label");
     sp.onclick = () => { if (speakingId === m.id) { stopSpeak(); } else speakText(m.text, m.id); };
     if (window.speechSynthesis) f.append(c, sp); else f.append(c);
+    if (navigator.share) f.append(actBtn(ICON_SHARE, t("shareReply"), () => navigator.share({ text: m.text }).catch(() => {})));
+    const rate = rates()[m.id] || 0, up = actBtn(ICON_UP, t("rateUp"), null), dn = actBtn(ICON_DOWN, t("rateDown"), null);
+    const paintR = (v) => { up.setAttribute("aria-pressed", String(v === 1)); dn.setAttribute("aria-pressed", String(v === -1)); };
+    const setR = (v) => { const r = rates(); const nv = r[m.id] === v ? 0 : v; if (nv) r[m.id] = nv; else delete r[m.id]; try { localStorage.setItem("aim-rates", JSON.stringify(r)); } catch (e) {} paintR(nv); if (nv) toast(t("rateThanks")); };
+    up.onclick = () => setR(1); dn.onclick = () => setR(-1); paintR(rate); f.append(up, dn);
+    const q = prevAsk(m);
+    if (q && (!viewConv || viewConv === currentConv)) f.append(actBtn(ICON_RETRY, t("retry"), () => sendMsg(q, [], false)));
   }
   return f;
+}
+const ICON_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11H4V10zM7 10l4-7a2.5 2.5 0 0 1 3 3l-1 4h5.5a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.2 21H7"/></svg>';
+const ICON_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14V3H4v11zM7 14l4 7a2.5 2.5 0 0 0 3-3l-1-4h5.5a2 2 0 0 0 2-2.3l-1.3-7A2 2 0 0 0 17.2 3H7"/></svg>';
+const ICON_RETRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+function actBtn(svg, label, fn) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "act"; b.innerHTML = svg; b.setAttribute("aria-label", label); b.title = label;
+  if (fn) b.onclick = fn; return b;
+}
+function rates() { try { return JSON.parse(localStorage.getItem("aim-rates") || "{}") || {}; } catch (e) { return {}; } }
+function prevAsk(m) {   // the user's message this reply answered (for "try again")
+  const i = msgs.indexOf(m);
+  for (let k = i - 1; k >= 0; k--) { const x = msgs[k]; if (x.sender === "me") return (x.text || "").replace(/^@[a-z0-9]+\n/, "").trim() || null; }
+  return null;
 }
 async function copyText(s) {
   try { await navigator.clipboard.writeText(s); }
