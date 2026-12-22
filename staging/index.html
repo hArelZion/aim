@@ -912,6 +912,57 @@ footer::before {
 @media (prefers-contrast: more) {
   :root, :root[data-theme="dark"] { --lg-tint: var(--surface); --lg-tint-thick: var(--surface); --lg-rim: inset 0 0 0 1.5px var(--ink); }
 }
+
+/* ===== Claude-app look (2026-12-22): floating round buttons, pill composer, bottom tab bar ===== */
+.bar { position: relative; padding-block: 8px; }
+.bar .who { flex: 1; visibility: hidden; }
+.bar .who .dot { visibility: visible; position: absolute; top: 9px; inset-inline-start: 38px; width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--bg); }
+.bar #modelBtn { display: none; }
+.hpill { display: flex; align-items: center; height: 42px; padding: 0 3px; border-radius: 999px;
+  background: var(--lg-tint); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-rim), var(--lg-shadow); }
+.hpill .icon-btn { width: 40px; height: 36px; border-radius: 999px; background: transparent; color: var(--ink); }
+.hpill .icon-btn svg { width: 21px; height: 21px; }
+.bar > .icon-btn { width: 42px; height: 42px; }
+/* composer: one calm pill while idle: + · text · mic · round voice button */
+.box.idle { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "at ta mic send"; padding: 6px; border-radius: 999px; gap: 0 6px; }
+.box.idle .mchip, .box.idle .shield { display: none; }
+.box.idle textarea { padding-block: 8px; }
+.box.idle textarea { overflow-y: hidden; }
+.hpill #moreBtn svg { transform: rotate(90deg); }
+#drawer .dmore .dlbl { flex: 1; text-align: start; }
+body.tab-sheet #navSheet .sclose { display: none; }
+body.tab-sheet #navSheet .sbar2 { border-bottom: 0; padding-top: 14px; }
+body.tab-sheet #navSheet .sbar2 b { font-family: var(--font-serif, Georgia, serif); font-size: 1.7rem; font-weight: 500; }
+.box .send.voice { background: var(--ink); color: var(--bg); border-radius: 50%; }
+.box .send.voice svg { width: 21px; height: 21px; }
+.box .attach { border-radius: 50%; }
+/* bottom tabs */
+.tabbar { display: flex; justify-content: space-around; align-items: center; gap: 6px; padding: 4px 6px calc(2px + env(safe-area-inset-bottom, 0px) * .35); }
+.tabbar button { flex: 1; max-width: 92px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); display: grid; place-items: center; padding: 0; }
+.tabbar button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tabbar button svg { width: 24px; height: 24px; }
+.tabbar button[aria-current="page"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+body.tab-sheet footer { z-index: 65; }
+body.tab-sheet footer .wrap > :not(.tabbar) { display: none !important; }
+body.tab-sheet footer::before { top: 0; }
+body.tab-sheet .sheet { padding-bottom: 72px; }
+/* drawer like the app: big title, recents, view all, more; gear + new-chat circles */
+#drawer .dnav { display: none; }
+#drawer .dhead { display: flex; align-items: center; gap: 8px; border: 0; background: none; text-align: start; cursor: pointer; width: 100%; }
+#drawer .dhead::after { content: "⌄"; font-size: 1rem; color: var(--muted); transform: translateY(-4px); }
+#drawer .dsec { font-size: .9rem; padding-top: 14px; }
+#drawer .drec button { font-size: 1.02rem; min-height: 46px; }
+#drawer .drec button svg { display: none; }
+#drawer .dmore button svg { display: block; width: 21px; height: 21px; flex: none; }
+#drawer .dall { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 20px); margin: 2px 10px 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: .95rem; }
+#drawer .dall svg { width: 18px; height: 18px; }
+:root[dir="rtl"] #drawer .dall svg, [dir="rtl"] #drawer .dall svg { transform: scaleX(-1); }
+#drawer .dscroll { padding-bottom: 96px; }
+#drawer .dav { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
+#drawer .dav svg { width: 22px; height: 22px; }
+#drawer .dnew { width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 50%; }
+#drawer .dnew span { display: none; }
+#drawer .dnew svg { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
@@ -942,9 +993,9 @@ footer::before {
     </div>
     <span class="hspin" id="hspin" hidden></span>
     <button class="logo logo-btn" id="modelBtn" type="button"></button>
-    <button class="icon-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="menu">
+    <div class="hpill"><button class="icon-btn" id="hNew" type="button" data-t-aria="newChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.6 3.6a2 2 0 0 1 2.8 2.8L12 14.8 8.5 15.5l.7-3.5z"/></svg></button><button class="icon-btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="menu">
       <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>
-    </button>
+    </button></div>
   </div>
   <div class="menu" id="menu" role="menu" hidden>
     <button class="mi" id="newBtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="newChat"></span></button>
@@ -1011,7 +1062,7 @@ footer::before {
 </header>
 <div id="drScrim" aria-hidden="true"></div>
 <aside id="drawer" aria-hidden="true">
-  <div class="dhead" id="drTitle">Claude</div>
+  <button type="button" class="dhead" id="drTitle">Claude</button>
   <div class="dscroll">
     <nav class="dnav">
       <button type="button" id="drChats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a7 7 0 1 1 2.8 5.6L4 18l.9-3A7 7 0 0 1 4 11z"/><circle cx="17" cy="17" r="3.2"/><path d="m19.4 19.4 1.8 1.8"/></svg><span></span></button>
@@ -1021,10 +1072,13 @@ footer::before {
     </nav>
     <div class="dsec" id="drRecentsT"></div>
     <div class="drec" id="drRecents"></div>
+    <button type="button" class="dall" id="drAll"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    <div class="dsec" id="drMoreT"></div>
+    <div class="drec dmore" id="drMore"></div>
   </div>
   <div class="dfoot">
-    <button type="button" class="dav" id="drAvatar">H</button>
-    <button type="button" class="dnew" id="drNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span></span></button>
+    <button type="button" class="dav" id="drAvatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <button type="button" class="dnew" id="drNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.6 3.6a2 2 0 0 1 2.8 2.8L12 14.8 8.5 15.5l.7-3.5z"/></svg><span></span></button>
   </div>
 </aside>
 
@@ -1106,6 +1160,12 @@ footer::before {
       </button>
     </form>
     <div class="err" id="err" hidden></div>
+    <nav class="tabbar" id="tabbar">
+      <button type="button" data-tab="chat" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 9.5a6 6 0 1 0-11 3.3L3 15.5l2.8-.6a6 6 0 0 0 8.7-5.4z"/><path d="M9.6 17.4a6 6 0 0 0 8.6 1.5l2.8.6-.5-2.7a6 6 0 0 0-3.7-8.7"/></svg><span></span></button>
+      <button type="button" data-tab="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5h10M5.5 7.5h13"/><rect x="4" y="10.5" width="16" height="9.5" rx="2.5"/></svg><span></span></button>
+      <button type="button" data-tab="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9.5-2.5 2.5 2.5 2.5M14 9.5l2.5 2.5-2.5 2.5"/></svg><span></span></button>
+      <button type="button" data-tab="files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="12" height="14" rx="2.5"/><path d="M8 7H6.5A2.5 2.5 0 0 0 4 9.5V19a2 2 0 0 0 2 2h8.5a2.5 2.5 0 0 0 2.5-2.5V17"/></svg><span></span></button>
+    </nav>
   </div>
 </footer>
 </div>
@@ -4093,6 +4153,61 @@ window.addEventListener("pagehide", pingPresence);
   if (window.visualViewport) visualViewport.addEventListener("resize", fit);
   fit();
 })();
+
+/* ===== Claude-app look (2026-12-22) ===== */
+const TABL = { he: { chat: "שיחה", projects: "פרויקטים", code: "קוד", files: "קבצים", viewAll: "הצג הכל", more: "עוד", apps: "כל האפליקציות", voice: "מצב קולי" },
+               en: { chat: "Chat", projects: "Projects", code: "Code", files: "Files", viewAll: "View all", more: "More", apps: "All apps", voice: "Voice mode" } };
+const TL = () => TABL[lang] || TABL.he;
+function paintTabs() {
+  const cur = !$("navSheet").hidden && navOpen ? navOpen : "chat";
+  document.querySelectorAll("#tabbar button").forEach((b) => {
+    const on = b.dataset.tab === cur; if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    b.querySelector("span").textContent = TL()[b.dataset.tab]; b.setAttribute("aria-label", TL()[b.dataset.tab]);
+  });
+  document.body.classList.toggle("tab-sheet", cur !== "chat");
+}
+document.querySelectorAll("#tabbar button").forEach((b) => {
+  b.onclick = () => { if (b.dataset.tab === "chat") closeSheets(); else openNav(b.dataset.tab); paintTabs(); };
+});
+{ const cs = closeSheets, on = openNav; closeSheets = function () { cs(); paintTabs(); }; openNav = function (k) { on(k); paintTabs(); }; }
+document.querySelectorAll(".sclose").forEach((b) => { b.onclick = closeSheets; });
+$("hNew").onclick = () => newChat();
+$("drTitle").onclick = () => { switchModel(); renderDrawer(); };
+$("drAll").onclick = () => { closeDrawer(); $("convSheet").hidden = false; loadConvs(); };
+{ const rd = renderDrawer; renderDrawer = function () {
+    rd(); if (!$("drAll")) return;
+    const L = TL(); $("drAll").querySelector("span").textContent = L.viewAll; $("drMoreT").textContent = L.more;
+    $("drNew").setAttribute("aria-label", DL().newChat); $("drAvatar").replaceChildren(); $("drAvatar").insertAdjacentHTML("beforeend", GEAR_SVG);
+    const box = $("drMore"); box.replaceChildren();
+    const item = (svg, label, fn) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = svg; b.append(el("span", "dlbl", label)); b.onclick = () => { closeDrawer(); fn(); }; box.append(b); };
+    item('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)"/></svg>', "Atlas", () => $("atlasBtn").click());
+    item('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>', L.apps, () => window.open("/aim/links/", "_blank", "noopener"));
+    item('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>', L.voice, () => $("voiceBtn").click());
+  }; }
+const GEAR_SVG = $("drAvatar").innerHTML;
+/* composer: idle = one row; the send button is the round voice button while the box is empty */
+const VOICE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg>';
+function paintIdle() {
+  const f = $("form"), busy = ta.value.trim() || picked.length || document.activeElement === ta || !$("mpick").hidden || !$("slash").hidden;
+  f.classList.toggle("idle", !busy);
+}
+ta.addEventListener("focus", paintIdle);
+ta.addEventListener("input", paintIdle);
+ta.addEventListener("blur", () => setTimeout(paintIdle, 300));
+{ const ss = syncSend; syncSend = function () {
+    ss(); const b = $("send");
+    const voice = sendLook === "send" && !sending && !ta.value.trim() && !picked.length && model !== "team";
+    if (voice !== b.classList.contains("voice")) {
+      b.classList.toggle("voice", voice);
+      if (voice) { b.innerHTML = VOICE_ICON; b.setAttribute("aria-label", TL().voice); }
+      else if (sendLook === "send") { b.innerHTML = SEND_ICON; b.setAttribute("aria-label", t("send")); }
+    }
+    if (voice) b.disabled = false;
+    paintIdle();
+  }; }
+$("form").addEventListener("submit", (e) => { if ($("send").classList.contains("voice") && (!e.submitter || e.submitter === $("send"))) { e.stopImmediatePropagation(); e.preventDefault(); $("voiceBtn").click(); } }, true);
+document.addEventListener("click", () => setTimeout(paintIdle, 0));
+syncSend(); paintTabs();
 </script>
 <div style="position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:99999;pointer-events:none;background:#e5484d;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 7px;border-radius:6px;opacity:.85">STAGING</div>
 </body>
