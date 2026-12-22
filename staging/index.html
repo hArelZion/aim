@@ -963,6 +963,90 @@ body.tab-sheet .sheet { padding-bottom: 72px; }
 #drawer .dnew { width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 50%; }
 #drawer .dnew span { display: none; }
 #drawer .dnew svg { width: 22px; height: 22px; }
+
+/* ===== Claude-app look, round 2 (2026-12-22, from the user's two screen recordings) ===== */
+:root:not([data-model]):not([data-theme="light"]) { --bg: #181818; --surface: #212121; --line: #2e2e2e; }
+@media (prefers-color-scheme: light) { :root:not([data-model]):not([data-theme="dark"]) { --bg: #faf9f5; --surface: #ffffff; --line: #e4e0d5; } }
+:root:not([data-model]) { --ubub: #1a232c; --ubub-ink: #c3cad2; }
+:root:not([data-model])[data-theme="light"] { --ubub: #e8edf3; --ubub-ink: #1f2933; }
+@media (prefers-color-scheme: light) { :root:not([data-model]):not([data-theme="dark"]) { --ubub: #e8edf3; --ubub-ink: #1f2933; } }
+.ububble { background: var(--ubub, var(--bubble)); color: var(--ubub-ink, var(--ink)); border-radius: 20px; padding: 10px 16px; cursor: pointer; }
+.row.me .ufoot { display: none; }
+.row.me.editing .ububble { outline: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); }
+.afoot .ts { display: none; }
+.afoot { gap: 6px; }
+.row.ai .afoot .act { color: color-mix(in srgb, var(--ink) 62%, transparent); }
+/* the steps of a reply: one quiet line with a chevron, like "Checking the page…  >" */
+details.toolgrp > summary { list-style: none; color: var(--muted); font-size: .92rem; display: flex; align-items: center; gap: 6px; padding: 4px 0; background: none; border: 0; }
+details.toolgrp > summary::-webkit-details-marker { display: none; }
+details.toolgrp > summary::after { content: ""; width: 7px; height: 7px; border-inline-end: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(-45deg); margin-inline-start: 4px; flex: none; }
+[dir="rtl"] details.toolgrp > summary::after { transform: rotate(135deg); }
+details.toolgrp[open] > summary::after { transform: rotate(45deg); }
+/* edit in the composer */
+.editbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px; margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); color: var(--muted); font-size: .92rem; }
+.editbar svg { width: 16px; height: 16px; flex: none; }
+.editbar span { flex: 1; }
+.editbar button { border: 0; background: none; color: var(--muted); width: 30px; height: 30px; display: grid; place-items: center; padding: 0; }
+.editnote { text-align: center; color: var(--muted); font-size: .8rem; margin: 2px 0 6px; }
+.box.editing { grid-template-areas: "eb eb eb eb eb" "ta ta ta ta ta" "at mdl . mic send"; }
+.box.editing .editbar { grid-area: eb; }
+/* jump to the newest message */
+#toBot { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--ftr-h, 120px) + 10px); z-index: 6; width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; color: var(--ink);
+  background: var(--lg-tint-thick); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-rim), var(--lg-shadow); }
+#toBot[hidden] { display: none; }
+#toBot svg { width: 20px; height: 20px; }
+/* tab long-press: a label, and for chats a small menu */
+.tabtip { position: fixed; z-index: 80; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: .8rem; font-weight: 600; pointer-events: none; transform: translate(-50%, -100%); }
+.tabmenu { position: fixed; z-index: 80; min-width: 230px; padding: 6px; border-radius: 22px; background: var(--lg-tint-thick); -webkit-backdrop-filter: var(--lg-blur-thick); backdrop-filter: var(--lg-blur-thick); box-shadow: var(--lg-rim), 0 18px 50px rgb(0 0 0 / .35); }
+.tabmenu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 16px; background: none; color: var(--ink); font: inherit; font-size: 1rem; text-align: start; }
+.tabmenu button:active { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.tabmenu svg { width: 19px; height: 19px; flex: none; }
+/* tab pages */
+body.tab-sheet #navSheet .sbar2 { display: none; }
+#navSheet .tp { padding: 8px 16px 110px; text-align: start; }
+.tp-top { display: flex; align-items: center; justify-content: space-between; padding-top: 6px; }
+.tp-top .icon-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--lg-tint); box-shadow: var(--lg-rim), var(--lg-shadow); color: var(--ink); }
+.tp-top .hpill { height: 42px; }
+.tp h1 { margin: 14px 4px 16px; font-size: 1.55rem; font-weight: 700; }
+.tp-search { display: none; margin: -4px 0 12px; }
+.tp-search.on { display: block; }
+.tp-empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding-top: 14vh; }
+.tp-empty b { font-size: 1.05rem; }
+.tp-empty p { margin: 0; max-width: 300px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.tp-empty .wbtn { margin-top: 10px; height: 42px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 600; font-size: .95rem; }
+.tp-icons { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+.tp-icons span { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--muted); }
+.tp-icons span:nth-child(1), .tp-icons span:nth-child(5) { opacity: .45; }
+.tp-icons span.on { width: 54px; height: 54px; background: #2f6fe4; color: #fff; }
+.tp-icons svg { width: 24px; height: 24px; }
+.tp-code { display: flex; gap: 18px; color: var(--muted); margin-bottom: 8px; font: 600 1.6rem/1 ui-monospace, Menlo, monospace; opacity: .75; }
+.tp-code i { font-style: normal; color: #d97757; font-size: 2.6rem; }
+.tp-banner { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 0 16px; margin-bottom: 12px; border: 0; border-radius: 18px; background: var(--surface); color: var(--ink); font: inherit; font-size: .98rem; font-weight: 600; text-align: start; }
+.tp-banner span { flex: 1; }
+.tp-banner svg { width: 20px; height: 20px; flex: none; }
+.tp-cards { display: grid; gap: 12px; }
+.tp-card { display: grid; gap: 4px; padding: 10px 10px 14px; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; text-align: start; }
+.tp-card .art { height: 150px; border-radius: 14px; display: grid; place-items: center; font-size: 2.4rem; color: #fff; margin-bottom: 8px; }
+.tp-card b { font-size: .98rem; padding-inline: 6px; }
+.tp-card small { color: var(--muted); padding-inline: 6px; font-size: .82rem; }
+.tp-sec { color: var(--muted); font-size: .9rem; margin: 22px 4px 8px; }
+.tp-proj { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 0 14px; margin-bottom: 8px; border: 0; border-radius: 18px; background: var(--surface); color: var(--ink); font: inherit; text-align: start; }
+.tp-proj b { flex: 1; font-weight: 600; }
+.tp-proj small { color: var(--muted); }
+.tp-ask { position: fixed; inset-inline: 12px; bottom: calc(64px + env(safe-area-inset-bottom, 0px) * .35); z-index: 66; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px;
+  background: var(--lg-tint); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-rim), var(--lg-shadow); }
+.tp-ask input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 1rem; padding: 8px 6px; outline: none; }
+.tp-ask button { width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; flex: none; }
+.tp-ask .go { background: var(--ink); color: var(--bg); }
+.tp-ask .plus { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.tp-ask svg { width: 20px; height: 20px; }
+/* an app opened from "creations": full screen, X · name · share · more */
+.appview { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+.appview .avtop { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.appview .avtop .nm { flex: 1; display: flex; justify-content: center; }
+.appview .avtop .nm span { padding: 8px 16px; border-radius: 999px; background: var(--lg-tint); box-shadow: var(--lg-rim); font-weight: 600; font-size: .92rem; }
+.appview .avtop .icon-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--lg-tint); box-shadow: var(--lg-rim), var(--lg-shadow); color: var(--ink); }
+.appview iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 </style>
 </head>
 <body>
@@ -1899,7 +1983,7 @@ function editBox(m, toA, body) {
   return box;
 }
 const ICON_COPY ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
-const ICON_SPEAK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const ICON_SPEAK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
 let speakingId = null;
 function replyFoot(m) {
   const f = el("div", "afoot");
@@ -1910,8 +1994,9 @@ function replyFoot(m) {
     const sp = document.createElement("button"); sp.type = "button"; sp.className = "act"; sp.innerHTML = ICON_SPEAK;
     const on = speakingId === m.id; sp.setAttribute("aria-pressed", String(on)); sp.setAttribute("aria-label", on ? t("stopSpeak") : t("speak")); sp.title = sp.getAttribute("aria-label");
     sp.onclick = () => { if (speakingId === m.id) { stopSpeak(); } else speakText(m.text, m.id); };
-    if (window.speechSynthesis) f.append(c, sp); else f.append(c);
+    f.append(c);
     if (navigator.share) f.append(actBtn(ICON_SHARE, t("shareReply"), () => navigator.share({ text: m.text }).catch(() => {})));
+    if (window.speechSynthesis) f.append(sp);
     const rate = rates()[m.id] || 0, up = actBtn(ICON_UP, t("rateUp"), null), dn = actBtn(ICON_DOWN, t("rateDown"), null);
     const paintR = (v) => { up.setAttribute("aria-pressed", String(v === 1)); dn.setAttribute("aria-pressed", String(v === -1)); };
     const setR = (v) => { const r = rates(); const nv = r[m.id] === v ? 0 : v; if (nv) r[m.id] = nv; else delete r[m.id]; try { localStorage.setItem("aim-rates", JSON.stringify(r)); } catch (e) {} paintR(nv); if (nv) toast(t("rateThanks")); };
@@ -4208,6 +4293,181 @@ ta.addEventListener("blur", () => setTimeout(paintIdle, 300));
 $("form").addEventListener("submit", (e) => { if ($("send").classList.contains("voice") && (!e.submitter || e.submitter === $("send"))) { e.stopImmediatePropagation(); e.preventDefault(); $("voiceBtn").click(); } }, true);
 document.addEventListener("click", () => setTimeout(paintIdle, 0));
 syncSend(); paintTabs();
+
+/* ===== Claude-app look, round 2 (2026-12-22) ===== */
+const TL2 = { he: { made: "יצירות", editing: "עריכת הודעה", editNote: "Claude יתחיל מחדש מההודעה הערוכה.", newChat: "שיחה חדשה", search: "חיפוש",
+    projEmptyT: "צור את הפרויקט הראשון שלך", projEmptyP: "פרויקט הוא כמה שיחות על אותו נושא, עבודה או קבצים.", projNew: "צור פרויקט", projName: "שם הפרויקט:", chatsN: (n) => n === 1 ? "שיחה אחת" : n + " שיחות",
+    codeT: "בנה עם Claude Code", codeP: "Claude עובד ישירות על הקוד במחשב ובשרת הבית: מוסיף דברים, מתקן באגים ומסביר קוד.", codeBtn: "פתח את AIM Run", codeSess: "השיחות במחשב",
+    madeBanner: "תמונות וקבצים מהשיחות", madeAsk: "מה לבנות? אתר, משחק, אפליקציה…", madeT: "יצירות", buildPfx: "תבנה לי: ", open: "פתח בחלון חדש", share: "שיתוף" },
+  en: { made: "Creations", editing: "Editing message", editNote: "Claude will start over from your edited message.", newChat: "New chat", search: "Search",
+    projEmptyT: "Create your first project", projEmptyP: "Projects are multiple chat sessions based on a topic, work-stream, or set of files.", projNew: "Create a project", projName: "Project name:", chatsN: (n) => n === 1 ? "1 chat" : n + " chats",
+    codeT: "Build with Claude Code", codeP: "Claude works directly on the code on your computer and home server: adds features, fixes bugs, explains code.", codeBtn: "Open AIM Run", codeSess: "Sessions on the computer",
+    madeBanner: "Photos and files from your chats", madeAsk: "What should I build? A site, game, app…", madeT: "Creations", buildPfx: "Build me: ", open: "Open in a new window", share: "Share" } };
+const T2 = () => TL2[lang] || TL2.he;
+TABL.he.files = TL2.he.made; TABL.en.files = TL2.en.made;
+const SVG = (d, w) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+const I_MENU = SVG('<path d="M4 7h16M4 12h11M4 17h7"/>'), I_SEARCH = SVG('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'), I_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
+const I_FILTER = SVG('<path d="M4 7h16M7 12h10M10 17h4"/>'), I_X = SVG('<path d="M6 6l12 12M18 6 6 18"/>', 2), I_SHARE2 = SVG('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
+const I_PEN = SVG('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>'), I_PLUS = SVG('<path d="M12 5v14M5 12h14"/>', 2), I_UP = SVG('<path d="M12 19V5M5 12l7-7 7 7"/>', 2.4), I_CHEV = SVG('<path d="m9 6 6 6-6 6"/>');
+const MADE = [
+  { n: "Atlas", d: "סירי חכם יותר", u: "/aim/atlas-staging/", c: "linear-gradient(135deg,#3b2f8f,#6b4fd8)", i: "◎" },
+  { n: "AIM Run", d: "כתיבה והרצה של קוד", u: "/aim/aim-run/", c: "linear-gradient(135deg,#0f3d2e,#1f8a5b)", i: "</>" },
+  { n: "AIM Calc", d: "מחשבון מדעי", u: "/aim/calc/", c: "linear-gradient(135deg,#3a2a12,#c07a2a)", i: "∑" },
+  { n: "AIM Write", d: "כתיבה על כל דף", u: "/aim/staging/aim-write/", c: "linear-gradient(135deg,#2a2a2a,#6d6d6d)", i: "✎" },
+  { n: "AIM Video", d: "סרטונים בחינם", u: "/aim/staging/aim-video/", c: "linear-gradient(135deg,#3a1030,#c2407e)", i: "▶" },
+  { n: "Jarvis", d: "העוזר שבונה", u: "/aim/jarvis/", c: "linear-gradient(135deg,#0c2a40,#2a86c2)", i: "◈" },
+];
+function tpTop(right) {
+  const top = el("div", "tp-top");
+  const m = document.createElement("button"); m.type = "button"; m.className = "icon-btn"; m.innerHTML = I_MENU; m.setAttribute("aria-label", "menu"); m.onclick = () => openDrawer();
+  const pill = el("div", "hpill"); right.forEach(([svg, label, fn]) => { const b = document.createElement("button"); b.type = "button"; b.className = "icon-btn"; b.innerHTML = svg; b.setAttribute("aria-label", label); b.onclick = fn; pill.append(b); });
+  top.append(m, pill); return top;
+}
+function openTab(kind) {
+  closeDrawer(); closeSheets(); navOpen = kind; $("navSheet").hidden = false;
+  const L = T2(), body = $("navBody"); body.replaceChildren();
+  const page = el("div", "tp"); body.append(page);
+  const search = el("input", "field tp-search"); search.type = "search"; search.placeholder = L.search;
+  const toggleSearch = () => { search.classList.toggle("on"); if (search.classList.contains("on")) search.focus(); };
+  if (kind === "projects") {
+    page.append(tpTop([[I_SEARCH, L.search, toggleSearch], [I_FILTER, "sort", toggleSearch]]), el("h1", null, TL().projects), search);
+    const groups = new Map(); sortedConvs().forEach((cv) => { if (!cv.project) return; if (!groups.has(cv.project)) groups.set(cv.project, []); groups.get(cv.project).push(cv); });
+    const list = el("div"); page.append(list);
+    const paint = () => {
+      list.replaceChildren(); const q = search.value.trim().toLowerCase();
+      const gs = [...groups.entries()].filter(([k]) => !q || k.toLowerCase().includes(q));
+      if (!groups.size) {
+        const e = el("div", "tp-empty"), ic = el("div", "tp-icons");
+        ['<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>', '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>', '<path d="M7 4.5h10M5.5 7.5h13"/><rect x="4" y="10.5" width="16" height="9.5" rx="2.5"/>', '<path d="M4 17c3-6 5-9 7-9 3 0-2 9 1 9 2 0 3-3 5-3s1 3 3 3"/>', '<path d="m3 9 9-4 9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>']
+          .forEach((d, i) => { const sp = el("span", i === 2 ? "on" : null); sp.innerHTML = SVG(d); ic.append(sp); });
+        const btn = el("button", "wbtn", L.projNew); btn.type = "button"; btn.onclick = newProject;
+        e.append(ic, el("b", null, L.projEmptyT), el("p", null, L.projEmptyP), btn); list.append(e); return;
+      }
+      gs.forEach(([k, cvs]) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "tp-proj"; b.innerHTML = SVG('<path d="M7 4.5h10M5.5 7.5h13"/><rect x="4" y="10.5" width="16" height="9.5" rx="2.5"/>');
+        b.append(el("b", null, k), el("small", null, L.chatsN(cvs.length))); b.onclick = () => openNav("projects"); list.append(b);
+      });
+      const nb = el("button", "wbtn", L.projNew); nb.type = "button"; nb.onclick = newProject; const w = el("div", "tp-empty"); w.style.paddingTop = "18px"; w.append(nb); list.append(w);
+    };
+    search.oninput = paint; paint();
+  } else if (kind === "code") {
+    page.append(tpTop([[I_DOTS, "more", () => window.open("/aim/aim-run/", "_blank", "noopener")]]), el("h1", null, TL().code));
+    const e = el("div", "tp-empty"); e.style.paddingTop = "6vh";
+    const art = el("div", "tp-code"); art.innerHTML = "<span>&lt;/&gt;</span><span>{ }</span><i>▚▞</i><span>⌥</span><span>⎇</span>";
+    const btn = el("button", "wbtn", L.codeBtn); btn.type = "button"; btn.onclick = () => openApp({ n: "AIM Run", u: "/aim/aim-run/" });
+    e.append(art, el("b", null, L.codeT), el("p", null, L.codeP), btn); page.append(e);
+    page.append(el("div", "tp-sec", L.codeSess)); const sbox = el("div"); page.append(sbox);
+    try { renderSessions(sbox); } catch (er) {}
+  } else if (kind === "files") {
+    page.append(tpTop([[I_SEARCH, L.search, toggleSearch], [I_DOTS, "more", () => window.open("/aim/links/", "_blank", "noopener")]]), el("h1", null, L.madeT), search);
+    const ban = document.createElement("button"); ban.type = "button"; ban.className = "tp-banner"; ban.innerHTML = SVG('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>');
+    ban.append(el("span", null, L.madeBanner)); ban.insertAdjacentHTML("beforeend", I_CHEV); ban.onclick = () => openNav("files"); page.append(ban);
+    const cards = el("div", "tp-cards"); page.append(cards);
+    const paint = () => {
+      cards.replaceChildren(); const q = search.value.trim().toLowerCase();
+      MADE.filter((a) => !q || (a.n + " " + a.d).toLowerCase().includes(q)).forEach((a) => {
+        const c = document.createElement("button"); c.type = "button"; c.className = "tp-card";
+        const art = el("div", "art", a.i); art.style.background = a.c; c.append(art, el("b", null, a.n), el("small", null, a.d)); c.onclick = () => openApp(a); cards.append(c);
+      });
+    };
+    search.oninput = paint; paint();
+    const ask = document.createElement("form"); ask.className = "tp-ask";
+    const plus = document.createElement("button"); plus.type = "button"; plus.className = "plus"; plus.innerHTML = I_PLUS; plus.onclick = () => { closeSheets(); $("attach").click(); };
+    const inp = document.createElement("input"); inp.placeholder = L.madeAsk; inp.enterKeyHint = "send";
+    const go = document.createElement("button"); go.type = "submit"; go.className = "go"; go.innerHTML = I_UP;
+    ask.append(plus, inp, go); page.append(ask);
+    ask.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; closeSheets(); sendMsg(L.buildPfx + v, [], false); };
+  }
+  paintTabs();
+}
+async function newProject() {
+  const name = (prompt(T2().projName) || "").trim(); if (!name) return;
+  closeSheets(); const id = await makeConv(name); if (!id) return;
+  const cid = typeof id === "string" ? id : currentConv;
+  if (cid) await sb.from("conversations").update({ project: name }).eq("id", cid);
+  loadConvs();
+}
+function openApp(a) {
+  const v = el("div", "appview"), top = el("div", "avtop");
+  const x = document.createElement("button"); x.type = "button"; x.className = "icon-btn"; x.innerHTML = I_X; x.onclick = () => v.remove();
+  const nm = el("div", "nm"); nm.append(el("span", null, a.n));
+  const sh = document.createElement("button"); sh.type = "button"; sh.className = "icon-btn"; sh.innerHTML = I_SHARE2; sh.setAttribute("aria-label", T2().share);
+  const url = new URL(a.u, location.href).href;
+  sh.onclick = () => { if (navigator.share) navigator.share({ title: a.n, url }).catch(() => {}); else copyText(url); };
+  const mo = document.createElement("button"); mo.type = "button"; mo.className = "icon-btn"; mo.innerHTML = I_DOTS; mo.setAttribute("aria-label", T2().open); mo.onclick = () => window.open(url, "_blank", "noopener");
+  const fr = document.createElement("iframe"); fr.src = url; fr.allow = "microphone; camera; clipboard-write; fullscreen";
+  top.append(x, nm, sh, mo); v.append(top, fr); document.body.append(v);
+}
+document.querySelectorAll("#tabbar button").forEach((b) => {
+  b.onclick = () => { if (b.dataset.lp) { delete b.dataset.lp; return; } if (b.dataset.tab === "chat") closeSheets(); else openTab(b.dataset.tab); paintTabs(); };
+  let lpT = 0, tip = null;
+  const clear = () => { clearTimeout(lpT); if (tip) { const t0 = tip; tip = null; setTimeout(() => t0.remove(), 600); } };
+  b.addEventListener("pointerdown", () => {
+    clearTimeout(lpT);
+    lpT = setTimeout(() => {
+      b.dataset.lp = "1"; if (navigator.vibrate) navigator.vibrate(12);
+      const r = b.getBoundingClientRect();
+      if (b.dataset.tab === "chat") { tabMenu(r); return; }
+      tip = el("div", "tabtip", TL()[b.dataset.tab]); tip.style.left = (r.left + r.width / 2) + "px"; tip.style.top = (r.top - 8) + "px"; document.body.append(tip);
+    }, 480);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, clear));
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+});
+function tabMenu(r) {
+  document.querySelectorAll(".tabmenu").forEach((n) => n.remove());
+  const m = el("div", "tabmenu"), recent = sortedConvs().filter((c) => c.id !== viewConv).slice(0, 2);
+  const add = (svg, label, fn) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = svg; b.append(el("bdi", null, label)); b.onclick = () => { m.remove(); fn(); }; m.append(b); };
+  recent.forEach((cv) => add(I_BUBBLE, cv.title || t("untitled"), () => { closeSheets(); openConv(cv.id); }));
+  add(SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>'), T2().newChat, () => { closeSheets(); newChat(); });
+  m.style.bottom = (innerHeight - r.top + 10) + "px"; m.style.insetInlineStart = "12px"; document.body.append(m);
+  setTimeout(() => document.addEventListener("pointerdown", function off(e) { if (!e.target.closest(".tabmenu")) { m.remove(); document.removeEventListener("pointerdown", off); } }), 0);
+}
+/* edit a sent message in the composer (tap the bubble), like the app */
+let cEdit = null;
+const editBar = el("div", "editbar"); editBar.innerHTML = I_PEN; const ebTxt = el("span"); const ebX = document.createElement("button"); ebX.type = "button"; ebX.innerHTML = I_X;
+editBar.append(ebTxt, ebX); const editNote = el("div", "editnote");
+function startEdit(m) {
+  if (m.pending || (viewConv && viewConv !== currentConv)) return;
+  let body = m.text || "", toA = ""; const mt = /^@([a-z0-9]+)\n/.exec(body); if (mt) { toA = mt[1]; body = body.slice(mt[0].length); }
+  if (!cEdit) cEdit = { draft: ta.value };
+  cEdit.m = m; cEdit.toA = toA; cEdit.body = body;
+  ebTxt.textContent = T2().editing; editNote.textContent = T2().editNote;
+  $("form").classList.add("editing"); $("form").prepend(editBar); $("form").before(editNote);
+  ta.value = body; fit(); ta.focus(); syncSend();
+  document.querySelectorAll(".row.me.editing").forEach((n) => n.classList.remove("editing"));
+  const c = nodeCache.get(m.id); if (c) c.node.classList.add("editing");
+}
+function endEdit(keep) {
+  if (!cEdit) return; const d = cEdit.draft; cEdit = null;
+  $("form").classList.remove("editing"); editBar.remove(); editNote.remove();
+  document.querySelectorAll(".row.me.editing").forEach((n) => n.classList.remove("editing"));
+  if (!keep) { ta.value = d || ""; fit(); } syncSend();
+}
+ebX.onclick = () => endEdit(false);
+$("thread").addEventListener("click", (e) => {
+  const bub = e.target.closest(".row.me .ububble"); if (!bub || getSelection().toString()) return;
+  const row = bub.closest(".row.me"); const m = msgs.find((x) => { const c = nodeCache.get(x.id); return c && c.node === row; });
+  if (m) startEdit(m);
+});
+$("form").addEventListener("submit", async (e) => {
+  if (!cEdit) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const v = ta.value.trim(), m = cEdit.m;
+  if (!v || v === (cEdit.body || "").trim()) { endEdit(false); return; }
+  const text = (cEdit.toA ? "@" + cEdit.toA + "\n" : "") + v;
+  const { error } = await sb.from("messages").update({ text, seen: false, seen_at: null }).eq("id", m.id);
+  if (error) { showErr(t("sendErr")); return; }
+  m.text = text; m.seen = false; showErr("");
+  if (!edits.includes(m.id)) { edits = edits.concat([m.id]).slice(-300); putCtl("edits", { ids: edits }); }
+  endEdit(false); renderThread(); renderTail();
+}, true);
+/* the round ↓ button */
+const toBot = document.createElement("button"); toBot.type = "button"; toBot.id = "toBot"; toBot.hidden = true; toBot.setAttribute("aria-label", "↓");
+toBot.innerHTML = SVG('<path d="M12 5v14M5 12l7 7 7-7"/>', 2); toBot.onclick = () => { const sc = $("scroller"); sc.scrollTo({ top: sc.scrollHeight, behavior: "smooth" }); };
+document.body.append(toBot);
+$("scroller").addEventListener("scroll", () => { const sc = $("scroller"); toBot.hidden = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 240 || document.body.classList.contains("tab-sheet"); }, { passive: true });
+paintTabs();
 </script>
 <div style="position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:99999;pointer-events:none;background:#e5484d;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 7px;border-radius:6px;opacity:.85">STAGING</div>
 </body>
