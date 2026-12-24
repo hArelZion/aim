@@ -13,7 +13,7 @@ const HOME_STEPS = [
 ];
 const SECTIONS = [
   { title: "האפליקציה הראשית", apps: ["aim"] },
-  { title: "אפליקציות", apps: ["atlas", "run", "calc", "write", "video", "jarvis", "links"] },
+  { title: "אפליקציות", apps: ["atlas", "run", "calc", "write", "video", "palango", "jarvis", "links"] },
   { title: "במחשב", apps: ["line", "jarvispc", "gaming", "server"] },
 ];
 const APPS = {
@@ -84,6 +84,17 @@ const APPS = {
     main: B + "staging/aim-video/",
     links: [
       { k: "stage", label: "גרסת בדיקה (staging)", url: B + "staging/aim-video/", note: "עוד לא פורסמה לגרסה הראשית. אומרים לי ״פרסם״ כשמוכן." },
+    ],
+    stepsTitle: "התקנה במסך הבית", steps: HOME_STEPS,
+  },
+  palango: {
+    name: "Palango", tag: "לומדים שפות", art: "sky",
+    desc: "Palango מלמד שפות בשיעורים קצרים: יפנית, קוריאנית, רוסית, אנגלית ועוד. יש בו מסלול שיעורים, מילים, משחקים, שיחות עם מורה AI וקול שמקריא כל מילה. ענן לבן מלווה אותך: הוא שמח כשאתה לומד, עצוב כשאתה נעלם, ויש לו מד אהבה.",
+    about: "שיעורי שפות קצרים עם ענן שמח כשאתה לומד: יפנית, קוריאנית, רוסית ועוד.",
+    main: "https://aim-server.tailb5f2e1.ts.net:8443/",
+    links: [
+      { k: "main", label: "הגרסה הראשית", url: "https://aim-server.tailb5f2e1.ts.net:8443/", note: "רץ על שרת הבית (המק)." },
+      { k: "stage", label: "גרסת בדיקה (staging)", url: "https://aim-server.tailb5f2e1.ts.net:10000/", note: "כאן עולים קודם הדברים החדשים. יש לה חשבונות משלה, נפרדים מהגרסה הראשית." },
     ],
     stepsTitle: "התקנה במסך הבית", steps: HOME_STEPS,
   },
@@ -232,6 +243,24 @@ const PAINTERS = {
         p.y -= p.v * dt; if (p.y < -30) { p.y = h + 30; p.x = Math.random() * w; }
         cx.font = `500 ${Math.round(18 * p.z)}px Georgia, serif`; cx.fillStyle = `rgba(190,255,220,${.12 + .3 * (p.z - .6)})`;
         cx.fillText(p.c, p.x + Math.sin(t + p.y / 40) * 6, p.y);
+      }
+    },
+  },
+  // Palango: white clouds drifting over a blue sky, with "hello" in many languages
+  sky: {
+    init(s) { s.c = Array.from({ length: 7 }, (_, i) => ({ x: Math.random(), y: .1 + i * .12, r: 18 + Math.random() * 22, v: 6 + Math.random() * 10 })); s.words = ["שלום", "こんにちは", "안녕", "Привет", "Hello", "Hola", "Bonjour", "Ciao"]; },
+    draw(cx, w, h, t, s) {
+      const g = cx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#2f7fd6"); g.addColorStop(1, "#8cc8ff"); cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+      cx.textAlign = "center"; cx.textBaseline = "middle";
+      s.words.forEach((word, i) => {
+        const x = ((i * 137 + t * 14) % (w + 160)) - 80, y = h * (.15 + (i % 4) * .22) + Math.sin(t * .6 + i) * 6;
+        cx.font = "600 15px system-ui, sans-serif"; cx.fillStyle = "rgba(255,255,255,.28)"; cx.fillText(word, x, y);
+      });
+      for (const c of s.c) {
+        const x = ((c.x * (w + 200) + t * c.v) % (w + 200)) - 100, y = c.y * h + Math.sin(t * .5 + c.r) * 4;
+        cx.fillStyle = "rgba(255,255,255,.92)"; cx.beginPath();
+        cx.arc(x, y, c.r, 0, Math.PI * 2); cx.arc(x + c.r * .9, y + c.r * .2, c.r * .75, 0, Math.PI * 2); cx.arc(x - c.r * .9, y + c.r * .25, c.r * .65, 0, Math.PI * 2);
+        cx.fill();
       }
     },
   },
